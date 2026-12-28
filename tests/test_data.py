@@ -80,7 +80,7 @@ def test_import_again_keeps_corrections_and_own_reports(data):
     assert store.find(s, "movie", "Dune", None).id == title.id
     assert view.verdict_of(title).label == "Probably not needed"
     assert [t.name for t in s.scalars(select(Title).where(Title.name.like("Taken%")))] == ["Taken Far Away"]
-    assert view.search(s, "12 angry men", None) == ([], 0)
+    assert view.search(s, "12 angry men").count == 0
     sheet.remove(s)
     s.commit()
     assert s.scalar(select(func.count(Report.id))) == 1
@@ -97,7 +97,7 @@ def test_correcting_to_an_existing_title_joins_them(data):
 
 def test_search(data):
     def names(words, kind=None):
-        return [(r.title.name, r.title.year) for r in view.search(data, words, kind)[0]]
+        return [(r.title.name, r.title.year) for r in view.search(data, words, view.Filters(kind or "")).rows]
 
     assert names("abyss") == names("The Abys") == names("ABYSS, 1989") == [("The Abyss", 1989)]
     assert names("dune 2021") == [("Dune", 2021)]
@@ -114,3 +114,31 @@ def test_limit():
     assert limit.wait("a", 500) == 0
     assert caller("2001:db8::1") == caller("2001:db8::ffff") != caller("2001:db8:0:1::1")
     assert caller("203.0.113.7") == "203.0.113.7"
+
+
+def test_verified_decides(data):
+    s = data
+    dune = store.find(s, "movie", "Dune", 2021)
+    s.add_all([Report(title_id=dune.id, source="verified", answer="not_needed")])
+    s.commit()
+    s.expire_all()
+    verdict = view.verdict_of(dune)
+    assert (verdict.label, verdict.verified, verdict.reports) == ("Not needed", True, 1)
+    sheet.save(s, sheet.read(SAMPLE))  # another import does not undo it
+    s.commit()
+    s.expire_all()
+    assert view.verdict_of(store.find(s, "movie", "Dune", 2021)).verified
+
+
+def test_filters(data):
+    def names(**filters):
+        return {r.title.name for r in view.search(data, "", view.Filters(**filters)).rows}
+
+    assert names(status=("not_needed",)) == {"12 Angry Men", "Dune"}
+    assert names(delivery=("burned_in",)) == {"The Abyss", "The 100"}
+    assert names(delivery=("burned_in",), kind="movie") == {"The Abyss"}
+    assert names(delivery=("burned_in", "forced")) == {"The Abyss", "The 100", "Dune", "Bastille Day", "Angel"}
+    assert names(delivery=("burned_in",), status=("not_needed",)) == set() == names(verified=True)
+    found = view.search(data, "abyss", view.Filters(delivery=("forced",)))
+    # The numbers say what each choice would show, whatever is picked in the same group.
+    assert found.count == 0 and found.choices["delivery"] == {"burned_in": 1, "separate": 1}

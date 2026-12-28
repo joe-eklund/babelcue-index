@@ -1,10 +1,16 @@
-{% macro label(verdict, big=False) %}<span class="label {{ verdict.code }}{{ ' big' if big }}">{{ verdict.label }}</span>{% endmacro %}
+{% from 'icons.html' import icon %}
+{# Every label has a color for its answer, an icon, and is stronger the surer it is. #}
+{% macro label(verdict, big=False) %}{% if verdict.reports or verdict.verified %}{% set answer = verdict.leaning or 'disagree' %}<span class="label {{ answer }} {{ 'single' if verdict.code == 'single' else 'probably' if verdict.code.startswith('probably') else 'sure' }}{{ ' big' if big }}">{{ icon(answer) }}{{ verdict.label }}</span>{% else %}<span class="label none{{ ' big' if big }}">{{ verdict.label }}</span>{% endif %}{% endmacro %}
 
-{% macro find(q='', kind='') %}
+{% macro verified() %}<span class="verified">{{ icon('verified') }}Verified</span>{% endmacro %}
+
+{% macro delivery(name) %}<span class="delivery">{{ icon(name) }}{{ DELIVERY[name] }}</span>{% endmacro %}
+
+{% macro find(q='', keep={}) %}
 <form class="find" action="/search" role="search">
 <label class="hide" for="q">Movie or show</label>
 <input id="q" name="q" type="search" value="{{ q }}" placeholder="Movie or show" maxlength="200">
-{% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+{% for name, values in keep.items() %}{% for v in values %}<input type="hidden" name="{{ name }}" value="{{ v }}">{% endfor %}{% endfor %}
 <button>Search</button>
 </form>
 {% endmacro %}
@@ -14,8 +20,9 @@
 {% for r in list %}
 <li><a href="{{ path_of(r.title) }}">
 <span class="name"><b>{{ r.title.name }}</b><span class="quiet">{{ r.title.year ~ (' show' if r.title.kind == 'series' else ' movie') if r.title.year else ('Show' if r.title.kind == 'series' else 'Movie, year not known') }}{{ ', ' ~ listing(r.languages[:3]) if r.languages }}</span></span>
+<span class="ways">{% for d in r.deliveries %}{{ icon(d, DELIVERY[d]) }}{% endfor %}</span>
 <span class="note">{{ r.note }}</span>
-<span class="state">{{ label(r.verdict) }}{% if r.verdict.code == 'single' %}<span class="says">1 unconfirmed report</span>{% endif %}</span>
+<span class="state">{{ label(r.verdict) }}{% if r.verdict.verified %}{{ verified() }}{% elif r.verdict.code == 'single' %}<span class="says">1 unconfirmed report</span>{% endif %}</span>
 </a></li>
 {% endfor %}
 </ul>
@@ -27,7 +34,7 @@
 <tbody>
 {% for c in list %}
 <tr><td><b>{{ (c.media or ['Unknown copy'])|join(' and ') }}{{ ', ' ~ c.regions|join(' and ') if c.regions }}</b>{% if c.edition %}<small>{{ c.edition }}</small>{% endif %}</td>
-<td>{{ DELIVERY.get(c.delivery, 'Not known') }}{% if c.languages %}<small>{{ listing(c.languages) }}</small>{% endif %}</td>
+<td>{% if c.delivery %}{{ delivery(c.delivery) }}{% else %}Not known{% endif %}{% if c.languages %}<small>{{ listing(c.languages) }}</small>{% endif %}</td>
 <td>{% for t in c.starts %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td></tr>
 {% endfor %}
 </tbody></table></div>

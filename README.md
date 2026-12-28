@@ -3,6 +3,8 @@
 A website that says which movies and shows need forced subtitles. It works without
 [Babelcue](https://github.com/joe-eklund/babelcue), and Babelcue works without it.
 
+Questions? Write to contact@babelcue.com or open an issue.
+
 This is a first version: anyone can search and download everything, and only one admin can sign in.
 It is not online yet.
 
@@ -30,6 +32,11 @@ It does not host or share subtitle files. It only has facts about movies and sho
 ## Put it on a server
 
 See [deploy/README.md](deploy/README.md).
+
+## License
+
+The code is under the [AGPL-3.0](LICENSE). Some icons come from [Lucide](https://lucide.dev) (ISC license).
+The fonts have their licenses next to them in `app/static/`.
 
 ## Tests
 

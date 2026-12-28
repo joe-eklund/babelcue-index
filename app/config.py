@@ -13,9 +13,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://index:index@localhost:5432/index"
     # The address people use. Passkeys only work for exactly this one.
     site_url: str = "http://localhost:8090"
-    # Shown on the About page. Empty: only the link to GitHub is shown.
-    contact_email: str = ""
-    # Off until the name is cleared: tells search engines to stay away.
+    contact_email: str = "contact@babelcue.com"
+    # Off unless the server turns it on, so that copies for testing are not found.
     allow_search_engines: bool = False
     sheet_id: str = "1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk"
 

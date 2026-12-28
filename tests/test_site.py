@@ -174,7 +174,7 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
         seen, problems = [], []
         page.on("request", lambda r, seen=seen: seen.append(r.url))
         page.on("console", lambda m, p=problems: p.append(m.text) if m.type in ("error", "warning") else None)
-        for address in ["/", "/search", "/search?q=abyss", "/about", *titles]:
+        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", *titles]:
             page.goto(site + address)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)
@@ -209,11 +209,54 @@ def test_overview_tells_about_backups(signed_in, data):
     assert "too long ago" in signed_in.get("/admin").text
 
 
-def test_contact(client, monkeypatch):
-    from app.config import get_settings
-
+def test_contact(client):
     assert "no subtitles to download" in client.get("/").text
     text = client.get("/about").text
-    assert 'id="contact"' in text and "mailto:" not in text and "Please open an issue" in text
-    monkeypatch.setattr(get_settings(), "contact_email", "contact@example.com")
-    assert 'href="mailto:contact@example.com"' in client.get("/about").text
+    assert 'href="mailto:contact@babelcue.com"' in text and "babelcue-index/issues" in text
+
+
+def test_filter_links(client, data):
+    text = client.get("/search?q=a&status=needed&delivery=burned_in&status=made-up").text
+    assert "The Abyss" in text and "12 Angry Men" not in text
+    assert 'aria-label="Burned into the picture"' in text and 'aria-label="Separate track"' in text
+    assert 'href="/search?q=a&amp;status=needed&amp;delivery=burned_in&amp;delivery=separate"' in text
+    assert 'href="/search?q=a&amp;delivery=burned_in"' in text  # switches "needed" off
+    assert "Clear filters" in text and "made-up" not in text
+    assert "Nothing fits" in client.get("/search?verified=yes").text
+
+
+def test_verify_and_undo(signed_in, data):
+    abyss = store.find(data, "movie", "The Abyss", 1989)
+    to = f"/admin/title/{abyss.id}/verify"
+    assert "Verify: needed" in signed_in.get(path_of(abyss)).text
+    assert signed_in.post(to).headers["location"] == path_of(abyss)
+    signed_in.post(to)  # twice is once
+    text = signed_in.get(path_of(abyss)).text
+    assert "We checked it" in text and "You verified this movie" in text
+    assert "The Abyss" in signed_in.get("/search?verified=yes").text
+    entry = next(t for t in signed_in.get("/api/v1/titles.json").json()["titles"] if t["name"] == "The Abyss")
+    assert (entry["verdict"], entry["verified"], entry["reports"]) == ("needed", True, 1)
+    signed_in.post(to, data={"undo": "true"})
+    assert "We checked it" not in signed_in.get(path_of(abyss)).text
+
+    angel = store.find(data, "series", "Angel", 1999)
+    to = f"/admin/title/{angel.id}/verify"
+    signed_in.post(to, data={"season": "3", "episode": "7"})
+    assert signed_in.get("/search?verified=yes").text.count("/title/") == 0  # not all of the show yet
+    signed_in.post(to, data={"season": "3", "all_of_it": "true"})
+    assert "Angel" in signed_in.get("/search?verified=yes").text
+    assert signed_in.post(to, data={"season": "9"}).status_code == 404
+    signed_in.cookies.clear()
+    assert "Only you see this" not in signed_in.get(path_of(abyss)).text
+    assert signed_in.post(to).status_code == 303
+
+
+def test_verify_when_reports_disagree(signed_in, data):
+    dune = store.find(data, "movie", "Dune", 2021)
+    data.add(Report(title_id=dune.id, source="admin", answer="not_needed"))
+    data.commit()
+    to = f"/admin/title/{dune.id}/verify"
+    assert "Which is right?" in signed_in.get(path_of(dune)).text
+    assert signed_in.post(to).status_code == 422
+    assert signed_in.post(to, data={"answer": "needed"}).status_code == 303
+    assert "We checked it: you need" in signed_in.get(path_of(dune)).text

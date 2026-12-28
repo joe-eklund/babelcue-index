@@ -1,0 +1,14 @@
+{# Icons from Lucide (lucide.dev, ISC license) or in its style. The color comes from the text around them. #}
+{% set BUBBLE = 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' %}
+{% set PATHS = {
+  'needed': BUBBLE ~ 'M7.5 8h9M7.5 12h5.5',
+  'optional': BUBBLE ~ 'M8 10h.01M12 10h.01M16 10h.01',
+  'not_needed': BUBBLE ~ 'M9.3 7.3l5.4 5.4M14.7 7.3l-5.4 5.4',
+  'disagree': BUBBLE ~ 'M10 7.8a2.1 2.1 0 1 1 2.9 2c-.6.3-.9.6-.9 1.2M12 13.6h.01',
+  'burned_in': 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z',
+  'separate': 'M12 2.5 2 7.5l10 5 10-5zM2 12.2l10 5 10-5M2 16.8l10 5 10-5',
+  'forced': 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7',
+  'missing': 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9.5 12.5l5 5M14.5 12.5l-5 5',
+  'verified': 'M12 2l2.6 1.9 3.2 0 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2 0L12 22l-2.6-1.9-3.2 0-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2 0zM8.5 12.2l2.4 2.4 4.6-4.8',
+} %}
+{% macro icon(name, title='') %}<svg class="icon {{ name }}" viewBox="0 0 24 24" {% if title %}role="img" aria-label="{{ title }}"{% else %}aria-hidden="true"{% endif %}>{% if title %}<title>{{ title }}</title>{% endif %}<path d="{{ PATHS[name] }}"/></svg>{% endmacro %}

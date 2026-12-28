@@ -75,8 +75,8 @@ def s(database):
         session.execute(text("TRUNCATE title, alias, report, copy, change, passkey, token, admin_log "
                              "RESTART IDENTITY CASCADE"))
         session.commit()
-        from app import export
-        export._file = None
+        from app import export, view
+        export._file = view._facts = None
         yield session
 
 

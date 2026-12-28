@@ -15,14 +15,18 @@ class Verdict:
     label: str
     reports: int
     leaning: str | None  # what most reports say, None if they disagree
+    verified: bool = False
 
 
 NONE = Verdict("none", "No reports yet", 0, None)
 
 
-def decide(answers: Iterable[str], rules: Settings) -> Verdict:
+def decide(answers: Iterable[str], rules: Settings, verified: str | None = None) -> Verdict:
+    """`verified` is the answer that the admin has checked. It outweighs any number of reports."""
     counts = Counter(answers)
     total = counts.total()
+    if verified:
+        return Verdict(verified, ANSWERS[verified], total, verified, True)
     if not total:
         return NONE
     answer, most = counts.most_common(1)[0]

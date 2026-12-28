@@ -201,7 +201,7 @@ def add_report(
     episodes: Annotated[str, Form()] = "", media: Annotated[str, Form()] = "",
     region: Annotated[str, Form()] = "", delivery: Annotated[str, Form()] = "",
     edition: Annotated[str, Form()] = "", languages: Annotated[str, Form()] = "",
-    starts: Annotated[str, Form()] = "",
+    starts: Annotated[str, Form()] = "", checked: Annotated[bool, Form()] = False,
 ):
     title = _title(s, title_id)
     if answer not in ANSWERS or delivery not in ("", *view.DELIVERY):
@@ -229,11 +229,55 @@ def add_report(
                 s.delete(old)
         s.add(Report(title_id=title.id, season=number, episode=episode, source="admin",
                      answer=answer, copies=[Copy(**facts)] if any(facts.values()) else []))
+        if checked:
+            _verify(s, title, number, episode, answer)
     store.log(s, f"Reported {ANSWERS[answer].lower()} for {_label(title)}"
               + (f", season {season}" if title.kind == "series" else ""))
     store.changed(s)
     s.commit()
     return _back(f"/admin/title/{title.id}")
+
+
+def _verify(s: Db, title: Title, season: int | None, episode: int | None, answer: str) -> None:
+    for old in title.reports:
+        if (old.source, old.season, old.episode) == ("verified", season, episode):
+            old.answer = answer
+            return
+    s.add(Report(title_id=title.id, season=season, episode=episode, source="verified", answer=answer))
+
+
+@private.post("/title/{title_id}/verify")
+def verify(request: Request, s: Db, title_id: int, answer: Annotated[str, Form()] = "",
+           season: Annotated[int | None, Form()] = None, episode: Annotated[int | None, Form()] = None,
+           all_of_it: Annotated[bool, Form()] = False, undo: Annotated[bool, Form()] = False):
+    """Without an answer, what the reports say is right. For a show, `all_of_it` takes in every
+    listed episode, or those of one season."""
+    title = _title(s, title_id)
+    parts: dict[tuple, list[Report]] = {}
+    for r in title.reports:
+        parts.setdefault((r.season, r.episode), []).append(r)
+    chosen = [p for p in parts if p == (season, episode)
+              or (all_of_it and (season is None or p[0] == season))]
+    if not chosen:
+        raise HTTPException(404)
+    done = 0
+    for part in chosen:
+        right = answer or view.about(parts[part]).leaning
+        if undo:
+            for r in parts[part]:
+                if r.source == "verified":
+                    s.delete(r)
+                    done += 1
+        elif right in ANSWERS:
+            _verify(s, title, *part, right)
+            done += 1
+    if not done:
+        raise HTTPException(422, "The reports disagree, so please choose which answer is right.")
+    what = _label(title) + (f", {done} episode{'s' if done > 1 else ''}" if title.kind == "series" else "")
+    store.log(s, f"{'No longer verified' if undo else 'Verified'}: {what}")
+    store.changed(s)
+    s.commit()
+    return _back(path_of(title))
 
 
 @private.post("/report/{report_id}/remove")

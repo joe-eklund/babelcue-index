@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
@@ -44,13 +45,33 @@ def home(request: Request, s: Db):
     return page(request, "home.html", rows=view.recent(s), totals=view.totals(s))
 
 
+def _picked(values: list[str], known: dict[str, str]) -> tuple[str, ...]:
+    return tuple(k for k in known if k in values)
+
+
 @router.get("/search")
-def search(request: Request, s: Db, q: Annotated[str, Query(max_length=200)] = "",
-           kind: str = "", number: Annotated[int, Query(alias="page", ge=1, le=10_000)] = 1):
-    kind = kind if kind in ("movie", "series") else ""
-    rows, count = view.search(s, q.replace("\0", ""), kind or None, number)
-    return page(request, "search.html", rows=rows, count=count, q=q, kind=kind, number=number,
-                pages=-(-count // view.PAGE))
+def search(request: Request, s: Db, q: Annotated[str, Query(max_length=200)] = "", kind: str = "",
+           status: Annotated[list[str], Query()] = [], delivery: Annotated[list[str], Query()] = [],  # noqa: B006
+           verified: str = "", number: Annotated[int, Query(alias="page", ge=1, le=10_000)] = 1):
+    filters = view.Filters(kind if kind in ("movie", "series") else "", _picked(status, view.STATUS),
+                           _picked(delivery, view.DELIVERY), verified == "yes")
+    found = view.search(s, q.replace("\0", ""), filters, number)
+
+    def address(page: int = 1, **change) -> str:
+        """This search with something changed. A value in a list is switched on or off."""
+        values = {"q": q, "kind": filters.kind, "status": filters.status, "delivery": filters.delivery,
+                  "verified": "yes" if filters.verified else "", "page": page if page > 1 else ""}
+        for name, value in change.items():
+            now = values[name]
+            if value is None:
+                values[name] = ()
+                continue
+            values[name] = tuple(x for x in now if x != value) + (value,) * (value not in now) \
+                if isinstance(now, tuple) else value
+        return "/search?" + urlencode({k: v for k, v in values.items() if v}, doseq=True)
+
+    return page(request, "search.html", found=found, q=q, filters=filters, number=number,
+                address=address, STATUS=view.STATUS, pages=-(-found.count // view.PAGE))
 
 
 @router.get("/title/{name}")

@@ -11,8 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
 from app.models import Alias, Change, Report, Title
-from app.verdict import decide
-from app.view import languages_of
+from app.view import about, languages_of
 
 FORMAT = 1
 
@@ -30,11 +29,12 @@ _file: File | None = None
 
 
 def _about(reports: list[Report]) -> dict:
-    verdict = decide((r.answer for r in reports), get_settings())
+    verdict = about(reports)
     copies = [c for r in reports for c in r.copies]
     known = [c.delivery for c in copies if c.delivery]
     facts = {
         "verdict": verdict.code, "leaning": verdict.leaning, "reports": verdict.reports,
+        "verified": verdict.verified,
         "languages": languages_of(copies), "starts": sorted({t for c in copies for t in c.starts}),
         # On how many of the known copies they are part of the picture: nothing is missing there.
         "copies": len(known), "burned_in": known.count("burned_in"),

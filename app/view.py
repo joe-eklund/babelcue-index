@@ -1,18 +1,20 @@
 """What pages and the download show about titles."""
 
-from collections import defaultdict
-from dataclasses import dataclass
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
+from threading import Lock
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.models import Alias, Copy, Report, Title
+from app.models import Alias, Change, Copy, Report, Title
 from app.names import key
-from app.verdict import NONE, Verdict, decide
+from app.verdict import ANSWERS, NONE, Verdict, decide
 
 DELIVERY = {"separate": "Separate track", "forced": "Marked as forced",
             "burned_in": "Burned into the picture", "missing": "Missing"}
+STATUS = ANSWERS | {"disagree": "People disagree"}
 PAGE = 50
 
 
@@ -29,7 +31,41 @@ class Row:
     title: Title
     verdict: Verdict
     languages: list[str]
+    deliveries: list[str]
     note: str
+
+
+@dataclass(frozen=True)
+class Facts:
+    """What a title can be filtered by."""
+
+    kind: str
+    status: str
+    verified: bool
+    deliveries: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Filters:
+    kind: str = ""
+    status: tuple[str, ...] = ()
+    delivery: tuple[str, ...] = ()
+    verified: bool = False
+
+    def allow(self, f: Facts, but: str = "") -> bool:
+        """Whether a title fits. `but` names one filter to leave out."""
+        return ((but == "kind" or not self.kind or f.kind == self.kind)
+                and (but == "status" or not self.status or f.status in self.status)
+                and (but == "delivery" or not self.delivery or not f.deliveries.isdisjoint(self.delivery))
+                and (but == "verified" or not self.verified or f.verified))
+
+
+@dataclass
+class Found:
+    rows: list[Row]
+    count: int
+    # How many there are for each choice, given the other filters.
+    choices: dict[str, Counter] = field(default_factory=dict)
 
 
 @dataclass
@@ -47,20 +83,32 @@ class Season:
         return "Episodes not listed"
 
 
+def about(reports: list[Report]) -> Verdict:
+    """The verdict on one movie, episode or season."""
+    verified = next((r.answer for r in reports if r.source == "verified"), None)
+    return decide((r.answer for r in reports if r.source != "verified"), get_settings(), verified)
+
+
 def verdict_of(title: Title) -> Verdict:
     """A show is as its episodes are: one episode that needs forced subtitles is enough."""
-    rules = get_settings()
     if title.kind == "movie":
-        return decide((r.answer for r in title.reports), rules)
+        return about(title.reports)
     parts = defaultdict(list)
     for r in title.reports:
-        parts[r.season, r.episode].append(r.answer)
+        parts[r.season, r.episode].append(r)
     if not parts:
         return NONE
     order = ["needed", "probably_needed", "optional", "probably_optional", "single", "disagree",
              "probably_not_needed", "not_needed"]
-    verdicts = [decide(answers, rules) for answers in parts.values()]
-    return min(verdicts, key=lambda v: (order.index(v.code), v.leaning != "needed"))
+    verdicts = [about(reports) for reports in parts.values()]
+    first = min(verdicts, key=lambda v: (order.index(v.code), v.leaning != "needed"))
+    # A show is only verified once everything listed about it is.
+    return replace(first, verified=all(v.verified for v in verdicts))
+
+
+def deliveries_of(copies: list[Copy]) -> list[str]:
+    known = {c.delivery for c in copies}
+    return [d for d in DELIVERY if d in known]
 
 
 def languages_of(copies: list[Copy]) -> list[str]:
@@ -68,7 +116,6 @@ def languages_of(copies: list[Copy]) -> list[str]:
 
 
 def seasons_of(title: Title) -> list[Season]:
-    rules = get_settings()
     grouped = defaultdict(lambda: defaultdict(list))
     for r in title.reports:
         if r.season is not None:
@@ -77,8 +124,8 @@ def seasons_of(title: Title) -> list[Season]:
     for number, parts in sorted(grouped.items()):
         whole = parts.pop(None, [])
         result.append(Season(
-            number, decide((r.answer for r in whole), rules),
-            [(n, decide((r.answer for r in rs), rules), rs) for n, rs in sorted(parts.items())],
+            number, about(whole),
+            [(n, about(rs), rs) for n, rs in sorted(parts.items())],
             whole + [r for rs in parts.values() for r in rs]))
     return result
 
@@ -93,7 +140,7 @@ def row(title: Title) -> Row:
         note = f"First at {clock(starts[0])}"
     else:
         note = "Scenes not marked yet" if any(r.answer != "not_needed" for r in title.reports) else ""
-    return Row(title, verdict_of(title), languages_of(copies), note)
+    return Row(title, verdict_of(title), languages_of(copies), deliveries_of(copies), note)
 
 
 def _visible():
@@ -101,11 +148,30 @@ def _visible():
         selectinload(Title.reports).selectinload(Report.copies))
 
 
-def search(s: Session, words: str, kind: str | None, page: int = 1) -> tuple[list[Row], int]:
+_lock = Lock()
+_facts: tuple[int, dict[int, Facts]] | None = None
+
+
+def facts(s: Session) -> dict[int, Facts]:
+    """For every title shown. Verdicts are not stored, so this is worked out again after a change."""
+    global _facts
+    change = s.get(Change, 1)
+    number = change.number if change else 0
+    with _lock:
+        if _facts is None or _facts[0] != number:
+            found = {}
+            for title in s.scalars(_visible()):
+                verdict = verdict_of(title)
+                copies = [c for r in title.reports for c in r.copies]
+                found[title.id] = Facts(title.kind, verdict.leaning or "disagree", verdict.verified,
+                                        frozenset(deliveries_of(copies)))
+            _facts = number, found
+        return _facts[1]
+
+
+def search(s: Session, words: str = "", filters: Filters = Filters(), page: int = 1) -> Found:  # noqa: B008
     wanted = key(words)
-    query = _visible()
-    if kind:
-        query = query.where(Title.kind == kind)
+    query = select(Title.id)
     if wanted:
         # A year at the end, as in "dune 2021", may be part of the name or not.
         name, _, last = wanted.rpartition(" ")
@@ -122,10 +188,19 @@ def search(s: Session, words: str, kind: str | None, page: int = 1) -> tuple[lis
         query = query.where(or_(*matches)).order_by(
             (Title.key == wanted).desc(), Title.key.startswith(wanted, autoescape=True).desc(),
             func.similarity(Title.key, wanted).desc())
-    count = s.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
-    query = query.order_by(Title.key, Title.year, Title.id)
-    found = s.scalars(query.limit(PAGE).offset((page - 1) * PAGE))
-    return [row(t) for t in found], count
+    known = facts(s)
+    matching = [(i, known[i]) for i in s.scalars(query.order_by(Title.key, Title.year, Title.id))
+                if i in known]
+    ids = [i for i, f in matching if filters.allow(f)]
+    choices = {
+        "kind": Counter(f.kind for _, f in matching if filters.allow(f, "kind")),
+        "status": Counter(f.status for _, f in matching if filters.allow(f, "status")),
+        "delivery": Counter(d for _, f in matching if filters.allow(f, "delivery") for d in f.deliveries),
+        "verified": Counter(f.verified for _, f in matching if filters.allow(f, "verified")),
+    }
+    shown = ids[(page - 1) * PAGE : page * PAGE]
+    titles = {t.id: t for t in s.scalars(_visible().where(Title.id.in_(shown)))}
+    return Found([row(titles[i]) for i in shown if i in titles], len(ids), choices)
 
 
 def recent(s: Session, count: int = 8) -> list[Row]:

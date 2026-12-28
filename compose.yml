@@ -27,7 +27,7 @@ services:
     environment:
       DATABASE_URL: postgresql://index:${POSTGRES_PASSWORD:?set it in .env}@db:5432/index
       SITE_URL: ${SITE_URL:?set it in .env}
-      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@babelcue.com}
       ALLOW_SEARCH_ENGINES: ${ALLOW_SEARCH_ENGINES:-false}
       # Only Caddy can reach this container, so its word on visitors' addresses is good.
       FORWARDED_ALLOW_IPS: "*"

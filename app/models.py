@@ -64,7 +64,10 @@ class Report(Base):
     __tablename__ = "report"
     __table_args__ = (
         CheckConstraint("answer IN ('needed', 'optional', 'not_needed')", name="report_answer"),
-        CheckConstraint("source IN ('sheet', 'admin')", name="report_source"),
+        CheckConstraint("source IN ('sheet', 'admin', 'verified')", name="report_source"),
+        # One verification for each movie or episode. It decides the verdict (app/verdict.py).
+        Index("report_verified_once", "title_id", "season", "episode", unique=True,
+              postgresql_where=text("source = 'verified'"), postgresql_nulls_not_distinct=True),
         CheckConstraint("episode IS NULL OR season IS NOT NULL", name="report_episode"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
