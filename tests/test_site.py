@@ -1,12 +1,13 @@
 import os
 import re
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from sqlalchemy import func, select
 
 from app import auth, sheet, store
-from app.models import Passkey, Report, Title
+from app.models import AdminLog, Passkey, Report, Title
 from app.web import path_of
 from tests.conftest import ORIGIN
 
@@ -195,3 +196,24 @@ def test_light_and_dark_button(site, data, browser):
     page.emulate_media(color_scheme="dark")  # follows the computer again
     assert page.evaluate(color) == dark
     expect(page.get_by_role("button", name="Switch to light mode")).to_be_visible()
+
+
+def test_overview_tells_about_backups(signed_in, data):
+    assert "None saved yet" in signed_in.get("/admin").text
+    store.log(data, store.BACKUP)
+    data.commit()
+    text = signed_in.get("/admin").text
+    assert "Last saved on" in text and "too long ago" not in text
+    data.query(AdminLog).update({"at": datetime.now(UTC) - timedelta(days=3)})
+    data.commit()
+    assert "too long ago" in signed_in.get("/admin").text
+
+
+def test_contact(client, monkeypatch):
+    from app.config import get_settings
+
+    assert "no subtitles to download" in client.get("/").text
+    text = client.get("/about").text
+    assert 'id="contact"' in text and "mailto:" not in text and "Please open an issue" in text
+    monkeypatch.setattr(get_settings(), "contact_email", "contact@example.com")
+    assert 'href="mailto:contact@example.com"' in client.get("/about").text

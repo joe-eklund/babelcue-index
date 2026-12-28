@@ -25,6 +25,12 @@ uv run python -m app.main
 - `/api/v1/titles.json` is everything in one file, the same for everyone. It answers with status 304 if
   nothing changed, and with 429 and `Retry-After` after too many requests from one address.
 
+It does not host or share subtitle files. It only has facts about movies and shows.
+
+## Put it on a server
+
+See [deploy/README.md](deploy/README.md).
+
 ## Tests
 
 ```sh

@@ -18,6 +18,9 @@ def log(s: Session, action: str) -> None:
     s.add(AdminLog(action=action))
 
 
+BACKUP = "Saved a backup"
+
+
 def find(s: Session, kind: str, name: str, year: int | None) -> Title | None:
     """The title with this name, or the one that a title of this name was corrected to."""
     for table, column in ((Title, Title.id), (Alias, Alias.title_id)):

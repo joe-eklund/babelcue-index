@@ -31,6 +31,12 @@ def import_sheet(args) -> None:
           f"{counts['not_needed']} not needed. Left out {len(result.skipped)} rows.")
 
 
+def backup_done(_args) -> None:
+    with db.session() as s:
+        store.log(s, store.BACKUP)
+        s.commit()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(required=True)
@@ -40,6 +46,8 @@ def main() -> None:
     command.add_argument("--file", type=Path, help="an .xlsx file instead of a download")
     command.add_argument("--show-skipped", action="store_true", help="list the rows left out")
     command.set_defaults(run=import_sheet)
+    command = commands.add_parser("backup-done", help="note that a backup was saved (used by backup.sh)")
+    command.set_defaults(run=backup_done)
     args = parser.parse_args()
     db.wait_for_db()
     db.migrate()

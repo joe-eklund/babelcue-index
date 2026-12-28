@@ -1,6 +1,7 @@
 """The admin area. Everything here but signing in needs a session."""
 
 import re
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request
@@ -97,10 +98,13 @@ def sign_out(request: Request, s: Db, everywhere: Annotated[bool, Form()] = Fals
 @private.get("")
 def overview(request: Request, s: Db):
     sources = dict(s.execute(select(Report.source, func.count()).group_by(Report.source)).all())
+    backup = s.scalar(select(func.max(AdminLog.at)).where(AdminLog.action == store.BACKUP))
+    late = backup is None or datetime.now(UTC) - backup > timedelta(hours=36)
     return page(
-        request, "admin/overview.html", totals=view.totals(s), sources=sources,
+        request, "admin/overview.html", backup=backup, late=late, totals=view.totals(s), sources=sources,
         change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
-        log=s.scalars(select(AdminLog).order_by(AdminLog.id.desc()).limit(30)).all(),
+        log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
+                      .order_by(AdminLog.id.desc()).limit(30)).all(),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
 
 
