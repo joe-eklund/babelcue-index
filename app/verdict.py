@@ -27,7 +27,7 @@ def decide(answers: Iterable[str], rules: Settings) -> Verdict:
         return NONE
     answer, most = counts.most_common(1)[0]
     if total == 1:
-        return Verdict("single", "1 unconfirmed report", 1, answer)
+        return Verdict("single", "Reported as " + ANSWERS[answer].lower(), 1, answer)
     share = most / total
     if total >= rules.settled_from and share >= rules.settled_share:
         return Verdict(answer, ANSWERS[answer], total, answer)

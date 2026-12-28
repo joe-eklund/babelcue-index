@@ -1,4 +1,4 @@
-// Signing in and adding a passkey. The only script on this site.
+// Signing in and adding a passkey.
 const form = document.querySelector('form[data-passkey]')
 const problem = document.querySelector('.problem')
 const setup = form.dataset.passkey === 'setup'

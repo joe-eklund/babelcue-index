@@ -2,42 +2,27 @@
 @font-face { font-family: Archivo; font-weight: 100 900; font-display: swap; src: url(archivo-latin-wght-normal.woff2) format("woff2"); }
 @font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(nunito-latin-800-normal.woff2) format("woff2"); }
 
+/* light-dark(): the first color is for light mode, the second for dark mode. */
 :root {
   color-scheme: light dark;
-  --page: #ffffff; --band: #f3e9d2; --text: #171b2c; --quiet: #4d5366;
-  --rule: #171b2c; --line: #d0d3dd; --field: #ffffff;
-  --action: #a52a1c; --action-text: #ffffff; --link: #a52a1c;
-  --dark: #1b2340; --footer: #11172c;
-  --solid: #171b2c; --solid-text: #ffffff;
-  --lens: #1b2340; --bars: #f3e9d2; --handle: #a52a1c; --amber: #f2a541; --word: #1b2340; --word-index: #a52a1c;
-  --sky: #f3e9d2; --dusk: #f2b48c; --glow: #ee9f78; --sun: #fffaf0;
-  --hill-1: #cc8f7e; --hill-2: #6a5f7e; --hill-3: #1b2340; --hill-4: #11172c;
+  --page: light-dark(#ffffff, #0e1325); --band: light-dark(#f3e9d2, #141a35); --text: light-dark(#171b2c, #f1ece0); --quiet: light-dark(#4d5366, #b9bfd6);
+  --rule: light-dark(#171b2c, #c9cde0); --line: light-dark(#d0d3dd, #38426a); --field: light-dark(#ffffff, #0e1325);
+  --action: light-dark(#a52a1c, #c2392a); --action-text: #ffffff; --link: light-dark(#a52a1c, #ff9d8a);
+  --dark: light-dark(#1b2340, #262f55); --footer: light-dark(#11172c, #080c18);
+  --solid: light-dark(#171b2c, #f3e9d2); --solid-text: light-dark(#ffffff, #171b2c);
+  --lens: light-dark(#1b2340, #f3e9d2); --bars: light-dark(#f3e9d2, #1b2340); --handle: light-dark(#a52a1c, #f3e9d2); --amber: light-dark(#f2a541, #e58a12); --word: light-dark(#1b2340, #f3e9d2); --word-index: light-dark(#a52a1c, #f2a541);
+  --sky: light-dark(#f3e9d2, #141a35); --dusk: light-dark(#f2b48c, #4b3d66); --glow: light-dark(#ee9f78, #8c5f70); --sun: light-dark(#fffaf0, #f3e9d2);
+  --hill-1: light-dark(#cc8f7e, #5b4a6e); --hill-2: light-dark(#6a5f7e, #363c66); --hill-3: light-dark(#1b2340, #1b2340); --hill-4: light-dark(#11172c, #080c18);
   /* Status labels: background, text, outline. The only place that sets them. */
-  --needed: #1b2340; --needed-text: #ffffff; --needed-line: #1b2340;
-  --probably-text: #1b2340; --probably-line: #1b2340;
-  --optional: #f3e9d2; --optional-text: #171b2c; --optional-line: #c4b48c;
-  --not: #e8e9ee; --not-text: #171b2c; --not-line: #b9bdca;
-  --disagree: #a52a1c;
-  --single-text: #4d5366; --single-line: #8a90a3;
+  --needed: light-dark(#1b2340, #f3e9d2); --needed-text: light-dark(#ffffff, #171b2c); --needed-line: light-dark(#1b2340, #f3e9d2);
+  --probably-text: light-dark(#1b2340, #f3e9d2); --probably-line: light-dark(#1b2340, #f3e9d2);
+  --optional: light-dark(#f3e9d2, #46527f); --optional-text: light-dark(#171b2c, #ffffff); --optional-line: light-dark(#c4b48c, #6b78a8);
+  --not: light-dark(#e8e9ee, #262f55); --not-text: light-dark(#171b2c, #f1ece0); --not-line: light-dark(#b9bdca, #4a5685);
+  --disagree: light-dark(#a52a1c, #ff9d8a);
+  --single-text: light-dark(#4d5366, #b9bfd6); --single-line: light-dark(#8a90a3, #6b7498);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0e1325; --band: #141a35; --text: #f1ece0; --quiet: #b9bfd6;
-    --rule: #c9cde0; --line: #38426a; --field: #0e1325;
-    --action: #c2392a; --link: #ff9d8a;
-    --dark: #262f55; --footer: #080c18;
-    --solid: #f3e9d2; --solid-text: #171b2c;
-    --lens: #f3e9d2; --bars: #1b2340; --handle: #f3e9d2; --amber: #e58a12; --word: #f3e9d2; --word-index: #f2a541;
-    --sky: #141a35; --dusk: #4b3d66; --glow: #8c5f70; --sun: #f3e9d2;
-    --hill-1: #5b4a6e; --hill-2: #363c66; --hill-3: #1b2340; --hill-4: #080c18;
-    --needed: #f3e9d2; --needed-text: #171b2c; --needed-line: #f3e9d2;
-    --probably-text: #f3e9d2; --probably-line: #f3e9d2;
-    --optional: #46527f; --optional-text: #ffffff; --optional-line: #6b78a8;
-    --not: #262f55; --not-text: #f1ece0; --not-line: #4a5685;
-    --disagree: #ff9d8a;
-    --single-text: #b9bfd6; --single-line: #6b7498;
-  }
-}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 Archivo, Arial, sans-serif; color: var(--text); background: var(--footer); }
@@ -59,6 +44,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .top nav { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-top: 20px; padding-bottom: 20px; }
 .top nav a { color: var(--text); font-weight: 500; text-decoration: none; line-height: 44px; }
 .top nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.top nav button { min-height: 44px; width: 44px; padding: 10px; margin-right: -10px; color: var(--text); background: none; border: 0; }
+.top nav button svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.top nav button[data-to=light] .moon, .top nav button[data-to=dark] .sun { display: none; }
 .top nav a.logo { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 800 27px/44px Nunito, Arial, sans-serif; letter-spacing: -.02em; color: var(--word); white-space: nowrap; text-decoration: none; }
 .logo svg { width: 44px; height: 44px; }
 .logo span span { color: var(--word-index); }
@@ -76,7 +64,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene .sky-1 { stop-color: var(--sky); } .scene .sky-2 { stop-color: var(--dusk); } .scene .sky-3 { stop-color: var(--glow); }
 .scene .sun { fill: var(--sun); } .scene .h1 { fill: var(--hill-1); } .scene .h2 { fill: var(--hill-2); } .scene .h3 { fill: var(--hill-3); } .scene .h4 { fill: var(--hill-4); }
-.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 72px; min-height: 520px; padding-top: 36px; }
+.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 150px; min-height: 600px; padding-top: 36px; }
 .hero h1 { font-size: clamp(36px, 5vw, 58px); max-width: 680px; }
 .hero .lead { margin-top: 18px; font-size: 18px; max-width: 540px; }
 .hero .line { padding-bottom: 26px; text-align: center; font-size: clamp(22px, 2.6vw, 32px); font-weight: 600; color: #fff; }
@@ -136,6 +124,7 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 
 /* Forms */
 input, select { min-height: 48px; padding: 0 12px; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--rule); border-radius: 4px; max-width: 100%; }
+::placeholder { color: var(--quiet); opacity: 1; }
 input[type=checkbox] { min-height: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
 button, .button { display: inline-block; min-height: 48px; padding: 8px 22px; font: inherit; font-size: 17px; font-weight: 700; color: var(--action-text); background: var(--action); border: 2px solid var(--action); border-radius: 4px; cursor: pointer; text-decoration: none; }
 button.plain, .button.plain { color: var(--text); background: transparent; border-color: var(--rule); }
@@ -155,7 +144,9 @@ footer .wide { display: flex; flex-wrap: wrap; gap: 8px 48px; padding-top: 32px;
 footer p { flex: 1 1 340px; padding: 10px 0; }
 
 @media (max-width: 480px) {
-  .top nav { gap: 0 14px; }
+  .top nav { gap: 0 20px; padding-top: 12px; }
+  .top nav a.logo { order: -2; flex: 1 0 calc(100% - 70px); }
+  .top nav button { order: -1; }
   .top nav a.logo { gap: 7px; font-size: 21px; }
   .logo svg { width: 36px; height: 36px; }
 }

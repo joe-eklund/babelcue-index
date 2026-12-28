@@ -12,10 +12,10 @@
 <div>
 {{ parts.label(verdict, big=True) }}
 <p>
-{% if what == 'show' %}{% if verdict.leaning == 'needed' %}At least one episode has scenes in another language that need subtitles.{% else %}See the episodes below.{% endif %}
-{% elif verdict.leaning == 'needed' %}{{ 'The report says that you need' if verdict.code == 'single' else 'People say that you need' }} forced subtitles to follow this movie.
-{% elif verdict.leaning == 'optional' %}{{ 'The report says that' if verdict.code == 'single' else 'People say that' }} only a few words are in another language.
-{% elif verdict.leaning == 'not_needed' %}{{ 'The report says that you don’t need' if verdict.code == 'single' else 'People say that you don’t need' }} forced subtitles for this movie.
+{% if what == 'show' %}{% if verdict.leaning == 'needed' %}{{ '1 unconfirmed report says that at' if verdict.code == 'single' else 'At' }} least one episode has scenes in another language that need subtitles.{% else %}See the episodes below.{% endif %}
+{% elif verdict.leaning == 'needed' %}{{ '1 unconfirmed report says that you need' if verdict.code == 'single' else 'People say that you need' }} forced subtitles to follow this movie.
+{% elif verdict.leaning == 'optional' %}{{ '1 unconfirmed report says that' if verdict.code == 'single' else 'People say that' }} only a few words are in another language.
+{% elif verdict.leaning == 'not_needed' %}{{ '1 unconfirmed report says that you don’t need' if verdict.code == 'single' else 'People say that you don’t need' }} forced subtitles for this movie.
 {% else %}Reports about this movie say different things.{% endif %}
 </p>
 </div>

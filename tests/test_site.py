@@ -178,3 +178,20 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)
         page.close()
+
+
+def test_light_and_dark_button(site, data, browser):
+    page = browser.new_context(color_scheme="light").new_page()
+    page.goto(site)
+    color = "getComputedStyle(document.querySelector('main')).backgroundColor"
+    light = page.evaluate(color)
+    page.get_by_role("button", name="Switch to dark mode").click()
+    dark = page.evaluate(color)
+    assert dark != light
+    page.goto(f"{site}/about")  # remembered on the next page
+    assert page.evaluate(color) == dark
+    page.get_by_role("button", name="Switch to light mode").click()
+    assert page.evaluate(color) == light
+    page.emulate_media(color_scheme="dark")  # follows the computer again
+    assert page.evaluate(color) == dark
+    expect(page.get_by_role("button", name="Switch to light mode")).to_be_visible()

@@ -15,7 +15,7 @@
 <li><a href="{{ path_of(r.title) }}">
 <span class="name"><b>{{ r.title.name }}</b><span class="quiet">{{ r.title.year ~ (' show' if r.title.kind == 'series' else ' movie') if r.title.year else ('Show' if r.title.kind == 'series' else 'Movie, year not known') }}{{ ', ' ~ listing(r.languages[:3]) if r.languages }}</span></span>
 <span class="note">{{ r.note }}</span>
-<span class="state">{{ label(r.verdict) }}{% if r.verdict.code == 'single' %}<span class="says">Says {{ r.verdict.leaning|replace('_', ' ') }}</span>{% endif %}</span>
+<span class="state">{{ label(r.verdict) }}{% if r.verdict.code == 'single' %}<span class="says">1 unconfirmed report</span>{% endif %}</span>
 </a></li>
 {% endfor %}
 </ul>

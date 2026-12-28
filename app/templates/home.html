@@ -3,7 +3,7 @@
 {% block top %}home{% endblock %}
 {% block scene %}
 <svg class="scene" aria-hidden="true" viewBox="0 0 1280 680" preserveAspectRatio="xMidYMax slice">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="sky-1" offset="0"/><stop class="sky-1" offset=".3"/><stop class="sky-2" offset=".62"/><stop class="sky-3" offset="1"/></linearGradient></defs>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="sky-1" offset="0"/><stop class="sky-1" offset=".5"/><stop class="sky-2" offset=".74"/><stop class="sky-3" offset="1"/></linearGradient></defs>
 <rect width="1280" height="680" fill="url(#sky)"/>
 <circle class="sun" cx="985" cy="330" r="112"/>
 <path class="h1" d="M0 452 C120 400 210 424 310 382 C420 336 500 420 640 398 C780 376 850 330 960 372 C1080 418 1170 366 1280 392 V680 H0Z"/>
@@ -16,7 +16,7 @@
 {% block head %}
 <div class="wide hero">
 <div>
-<h1>Find out what needs forced subtitles</h1>
+<h1>Does it need forced subtitles?</h1>
 <p class="lead">Look up a movie or show to see if characters speak another language, and whether you need subtitles to follow it.</p>
 {{ parts.find() }}
 </div>

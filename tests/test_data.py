@@ -30,7 +30,8 @@ def test_verdicts():
         return decide(answers, Settings()).label
 
     assert label(0, 0) == "No reports yet"
-    assert label(1, 0) == "1 unconfirmed report"
+    assert label(1, 0) == "Reported as needed"
+    assert label(0, 1) == "Reported as not needed"
     assert label(2, 0) == "Probably needed"
     assert label(1, 1) == label(2, 1) == "People disagree"
     assert label(1, 3) == "Probably not needed"
