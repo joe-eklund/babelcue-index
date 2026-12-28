@@ -1,0 +1,245 @@
+"""The admin area. Everything here but signing in needs a session."""
+
+import re
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
+
+from app import auth, sheet, store, view
+from app.config import get_settings
+from app.models import AdminLog, Change, Copy, Passkey, Report, Title
+from app.verdict import ANSWERS
+from app.web import Db, page, path_of
+
+public = APIRouter(prefix="/admin")
+MEDIA = ["Blu-ray", "UHD", "DVD", "Streaming", "TV"]
+
+
+def need_session(request: Request, s: Db) -> None:
+    if not auth.signed_in(request, s):
+        raise HTTPException(303, headers={"Location": "/admin/sign-in"})
+
+
+private = APIRouter(prefix="/admin", dependencies=[Depends(need_session)])
+
+
+def _slow_down(request: Request) -> None:
+    if wait := request.app.state.sign_in_limit.wait(request.state.caller):
+        raise HTTPException(429, "Too many tries. Please wait a while.", {"Retry-After": str(wait)})
+
+
+def _with_session(token: str) -> Response:
+    response = Response('{"to":"/admin"}', media_type="application/json")
+    settings = get_settings()
+    response.set_cookie(auth.COOKIE, token, max_age=settings.session_days * 86400, httponly=True,
+                        secure=settings.secure, samesite="strict")
+    return response
+
+
+def _json(text: str) -> Response:
+    return Response(text, media_type="application/json")
+
+
+@public.get("/sign-in")
+def sign_in(request: Request):
+    return page(request, "admin/sign-in.html", setup=False)
+
+
+@public.get("/setup")
+def setup(request: Request):
+    return page(request, "admin/sign-in.html", setup=True)
+
+
+@public.post("/sign-in/options", dependencies=[Depends(_slow_down)])
+def sign_in_options(s: Db):
+    options = auth.sign_in_options(s)
+    s.commit()
+    return _json(options)
+
+
+@public.post("/sign-in", dependencies=[Depends(_slow_down)])
+def finish_sign_in(s: Db, credential: Annotated[dict, Body(embed=True)]):
+    token = auth.finish_sign_in(s, credential)
+    s.commit()
+    return _with_session(token)
+
+
+@public.post("/setup/options", dependencies=[Depends(_slow_down)])
+def setup_options(s: Db, token: Annotated[str, Body(embed=True)]):
+    options = auth.setup_options(s, token)
+    s.commit()
+    return _json(options)
+
+
+@public.post("/setup", dependencies=[Depends(_slow_down)])
+def finish_setup(s: Db, token: Annotated[str, Body()], credential: Annotated[dict, Body()],
+                 name: Annotated[str, Body()] = ""):
+    session = auth.finish_setup(s, token, name, credential)
+    store.log(s, "Added a passkey")
+    s.commit()
+    return _with_session(session)
+
+
+def _back(to: str) -> RedirectResponse:
+    return RedirectResponse(to, 303)
+
+
+@private.post("/sign-out")
+def sign_out(request: Request, s: Db, everywhere: Annotated[bool, Form()] = False):
+    auth.end_sessions(s, None if everywhere else request.cookies[auth.COOKIE])
+    s.commit()
+    return _back("/")
+
+
+@private.get("")
+def overview(request: Request, s: Db):
+    sources = dict(s.execute(select(Report.source, func.count()).group_by(Report.source)).all())
+    return page(
+        request, "admin/overview.html", totals=view.totals(s), sources=sources,
+        change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
+        log=s.scalars(select(AdminLog).order_by(AdminLog.id.desc()).limit(30)).all(),
+        hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
+
+
+@private.post("/import")
+def import_sheet(s: Db):
+    try:
+        result = sheet.read(sheet.download(get_settings().sheet_link))
+    except Exception as exc:
+        raise HTTPException(502, f"The sheet could not be read: {exc}") from exc
+    if not result.entries:
+        raise HTTPException(502, "The sheet is empty, so nothing was changed.")
+    sheet.save(s, result)
+    s.commit()
+    return _back("/admin")
+
+
+@private.post("/remove-sheet")
+def remove_sheet(s: Db):
+    store.log(s, f"Removed all {sheet.remove(s)} reports from the community sheet")
+    s.commit()
+    return _back("/admin")
+
+
+def _year(value: str) -> int | None:
+    if not value.strip():
+        return None
+    if not re.fullmatch(r"(18|19|20)\d\d", value.strip()):
+        raise HTTPException(422, f"'{value}' is not a year.")
+    return int(value)
+
+
+def _name(value: str) -> str:
+    value = " ".join(value.replace("\0", "").split())
+    if not store.key(value) or len(value) > 300:
+        raise HTTPException(422, "Please enter a name.")
+    return value
+
+
+def _title(s: Db, title_id: int) -> Title:
+    title = s.scalar(select(Title).where(Title.id == title_id).options(
+        selectinload(Title.reports).selectinload(Report.copies)))
+    if not title:
+        raise HTTPException(404)
+    return title
+
+
+def _label(title: Title) -> str:
+    return f"{title.name} ({title.year})" if title.year else title.name
+
+
+@private.get("/add")
+def add_form(request: Request):
+    return page(request, "admin/edit.html", title=None, ANSWERS=ANSWERS, MEDIA=MEDIA)
+
+
+@private.post("/add")
+def add(s: Db, kind: Annotated[str, Form()], name: Annotated[str, Form()],
+        year: Annotated[str, Form()] = ""):
+    if kind not in ("movie", "series"):
+        raise HTTPException(422, "Choose a movie or a show.")
+    title = store.find_or_add(s, kind, _name(name), _year(year))
+    store.log(s, f"Added {_label(title)}")
+    s.commit()
+    return _back(f"/admin/title/{title.id}")
+
+
+@private.get("/title/{title_id}")
+def edit_form(request: Request, s: Db, title_id: int):
+    title = _title(s, title_id)
+    return page(request, "admin/edit.html", title=title, ANSWERS=ANSWERS, MEDIA=MEDIA,
+                verdict=view.verdict_of(title), public=path_of(title))
+
+
+@private.post("/title/{title_id}")
+def edit(s: Db, title_id: int, name: Annotated[str, Form()], year: Annotated[str, Form()] = "",
+         hidden: Annotated[bool, Form()] = False):
+    title = _title(s, title_id)
+    before = _label(title)
+    was_hidden = title.hidden
+    title = store.correct(s, title, _name(name), _year(year))
+    title.hidden = hidden
+    if _label(title) != before:
+        store.log(s, f"Corrected {before} to {_label(title)}")
+    if hidden != was_hidden:
+        store.log(s, f"{'Hid' if hidden else 'Showed'} {_label(title)}")
+    store.changed(s)
+    s.commit()
+    return _back(f"/admin/title/{title.id}")
+
+
+@private.post("/title/{title_id}/report")
+def add_report(
+    s: Db, title_id: int, answer: Annotated[str, Form()], season: Annotated[str, Form()] = "",
+    episodes: Annotated[str, Form()] = "", media: Annotated[str, Form()] = "",
+    region: Annotated[str, Form()] = "", delivery: Annotated[str, Form()] = "",
+    edition: Annotated[str, Form()] = "", languages: Annotated[str, Form()] = "",
+    starts: Annotated[str, Form()] = "",
+):
+    title = _title(s, title_id)
+    if answer not in ANSWERS or delivery not in ("", *view.DELIVERY):
+        raise HTTPException(422, "Please choose an answer from the list.")
+    parts: list[tuple[int | None, int | None]] = [(None, None)]
+    if title.kind == "series":
+        if not re.fullmatch(r"\d{1,4}", season.strip()):
+            raise HTTPException(422, "Please enter the season as a number.")
+        listed = sheet.numbers(episodes) if episodes.strip() else [None]
+        if not listed or len(listed) > 200:
+            raise HTTPException(422, "Please enter episodes such as 1-3, 5.")
+        parts = [(int(season), n) for n in listed]
+    times = sheet.seconds(starts)
+    if starts.strip() and not times:
+        raise HTTPException(422, "Please enter times such as 0:58:44.")
+    facts = {
+        "media": [media] if media in MEDIA else [], "regions": [region.strip()[:40]] * bool(region.strip()),
+        "delivery": delivery or None, "edition": edition.strip()[:80] or None, "starts": times,
+        "languages": [w.strip()[:40] for w in languages.split(",") if w.strip()][:20],
+    }
+    for number, episode in parts:
+        # One vote per title: a second report replaces the first.
+        for old in title.reports:
+            if (old.source, old.season, old.episode) == ("admin", number, episode):
+                s.delete(old)
+        s.add(Report(title_id=title.id, season=number, episode=episode, source="admin",
+                     answer=answer, copies=[Copy(**facts)] if any(facts.values()) else []))
+    store.log(s, f"Reported {ANSWERS[answer].lower()} for {_label(title)}"
+              + (f", season {season}" if title.kind == "series" else ""))
+    store.changed(s)
+    s.commit()
+    return _back(f"/admin/title/{title.id}")
+
+
+@private.post("/report/{report_id}/remove")
+def remove_report(s: Db, report_id: int):
+    report = s.get(Report, report_id)
+    if not report:
+        raise HTTPException(404)
+    title = report.title
+    s.delete(report)
+    store.log(s, f"Removed a report about {_label(title)}")
+    store.changed(s)
+    s.commit()
+    return _back(f"/admin/title/{title.id}")

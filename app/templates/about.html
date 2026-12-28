@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}About Babelcue Index{% endblock %}
+{% block head %}<div class="wide head"><h1>About the data</h1></div>{% endblock %}
+{% block main %}
+<div class="wide section"><div class="prose">
+<p>Babelcue Index lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows, and whether you need forced subtitles to follow them.</p>
+<h2>Where it comes from</h2>
+<p>Most entries come from the <a href="{{ settings().sheet_link }}" rel="noopener">Forced Subtitles sheet</a>, which volunteers have kept for years. Thank you! Only facts are taken from it: titles, episodes, languages, times, and how each copy shows the subtitles. Every page says when it uses the sheet.</p>
+<p>This website is not run by the people behind the sheet. If you are one of them and have a question or a wish, please <a href="https://github.com/joe-eklund/babelcue/issues">write to us</a>.</p>
+<h2>What the labels mean</h2>
+<p><b>1 unconfirmed report</b> means that one source says so, and nobody has confirmed it yet. The sheet counts as one. With more reports that agree, the label becomes “Probably needed” and then “Needed”.</p>
+<p>A movie that is not listed has not been checked. That does not mean that it needs nothing.</p>
+<h2>Download everything</h2>
+<p>All data is in one file, about {{ (size / 1024)|round|int }} KB: <a href="/api/v1/titles.json">titles.json</a>. Please ask at most a few times a day, and send the <code>ETag</code> of your last copy as <code>If-None-Match</code>. If nothing has changed, the answer is empty. If you get status 429, wait for the number of seconds in <code>Retry-After</code>.</p>
+<h2>Privacy</h2>
+<p>There are no accounts for visitors, no ads and no tracking. The site loads nothing from other companies and sets no cookies when you only look things up.</p>
+</div></div>
+{% endblock %}

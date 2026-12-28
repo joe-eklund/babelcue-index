@@ -1,0 +1,34 @@
+{% macro label(verdict, big=False) %}<span class="label {{ verdict.code }}{{ ' big' if big }}">{{ verdict.label }}</span>{% endmacro %}
+
+{% macro find(q='', kind='') %}
+<form class="find" action="/search" role="search">
+<label class="hide" for="q">Movie or show</label>
+<input id="q" name="q" type="search" value="{{ q }}" placeholder="Movie or show" maxlength="200">
+{% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+<button>Search</button>
+</form>
+{% endmacro %}
+
+{% macro rows(list) %}
+<ul class="rows">
+{% for r in list %}
+<li><a href="{{ path_of(r.title) }}">
+<span class="name"><b>{{ r.title.name }}</b><span class="quiet">{{ r.title.year ~ (' show' if r.title.kind == 'series' else ' movie') if r.title.year else ('Show' if r.title.kind == 'series' else 'Movie, year not known') }}{{ ', ' ~ listing(r.languages[:3]) if r.languages }}</span></span>
+<span class="note">{{ r.note }}</span>
+<span class="state">{{ label(r.verdict) }}{% if r.verdict.code == 'single' %}<span class="says">Says {{ r.verdict.leaning|replace('_', ' ') }}</span>{% endif %}</span>
+</a></li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro copies(list) %}
+<div class="scroll"><table>
+<thead><tr><th scope="col">Copy</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th></tr></thead>
+<tbody>
+{% for c in list %}
+<tr><td><b>{{ (c.media or ['Unknown copy'])|join(' and ') }}{{ ', ' ~ c.regions|join(' and ') if c.regions }}</b>{% if c.edition %}<small>{{ c.edition }}</small>{% endif %}</td>
+<td>{{ DELIVERY.get(c.delivery, 'Not known') }}{% if c.languages %}<small>{{ listing(c.languages) }}</small>{% endif %}</td>
+<td>{% for t in c.starts %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endmacro %}

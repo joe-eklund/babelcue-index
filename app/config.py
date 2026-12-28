@@ -1,0 +1,58 @@
+"""Settings, read from environment variables (see .env.example)."""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    database_url: str = "postgresql://index:index@localhost:5432/index"
+    # The address people use. Passkeys only work for exactly this one.
+    site_url: str = "http://localhost:8090"
+    # Off until the name is cleared: tells search engines to stay away.
+    allow_search_engines: bool = False
+    sheet_id: str = "1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk"
+
+    # Requests per IP address.
+    pages_per_minute: int = Field(120, ge=1)
+    api_per_hour: int = Field(30, ge=1)
+    sign_in_per_hour: int = Field(30, ge=1)
+    session_days: int = Field(14, ge=1)
+
+    # From how many reports, and at what agreement, a verdict holds.
+    probably_from: int = Field(2, ge=2)
+    probably_share: float = Field(0.75, gt=0.5, le=1)
+    settled_from: int = Field(5, ge=2)
+    settled_share: float = Field(0.8, gt=0.5, le=1)
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        url = make_url(self.database_url)
+        if url.drivername in ("postgres", "postgresql"):
+            url = url.set(drivername="postgresql+psycopg")
+        return url.render_as_string(hide_password=False)
+
+    @property
+    def origin(self) -> str:
+        return self.site_url.rstrip("/")
+
+    @property
+    def host(self) -> str:
+        return self.origin.split("://", 1)[1].split(":")[0]
+
+    @property
+    def secure(self) -> bool:
+        return self.origin.startswith("https://")
+
+    @property
+    def sheet_link(self) -> str:
+        return f"https://docs.google.com/spreadsheets/d/{self.sheet_id}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

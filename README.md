@@ -1,0 +1,34 @@
+# Babelcue Index
+
+A website that says which movies and shows need forced subtitles. It works without
+[Babelcue](https://github.com/joe-eklund/babelcue), and Babelcue works without it.
+
+This is a first version: anyone can search and download everything, and only one admin can sign in.
+It is not online yet.
+
+## Run it on your computer
+
+You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 18.
+
+```sh
+export DATABASE_URL=postgresql://postgres:test@localhost:5432/postgres SITE_URL=http://localhost:8090 PORT=8090
+uv run python -m app.cli import-sheet   # downloads the community sheet
+uv run python -m app.cli setup-link     # a link for adding your passkey
+uv run python -m app.main
+```
+
+## How it works
+
+- Every report is stored separately. The verdict is worked out from them each time (`app/verdict.py`).
+- `app/sheet.py` imports the [community sheet](https://docs.google.com/spreadsheets/d/1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk).
+  It takes only facts, never the notes. Importing again replaces only what came from the sheet.
+- `/api/v1/titles.json` is everything in one file, the same for everyone. It answers with status 304 if
+  nothing changed, and with 429 and `Retry-After` after too many requests from one address.
+
+## Tests
+
+```sh
+podman run -d --rm --name babelcue-index-db -p 127.0.0.1:55434:5432 -e POSTGRES_PASSWORD=test docker.io/library/postgres:18
+uv run playwright install chromium
+uv run pytest -n 4
+```

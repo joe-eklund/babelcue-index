@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% macro to(k, n=1) %}/search?{{ {'q': q, 'kind': k, 'page': n}|urlencode }}{% endmacro %}
+{% block title %}{{ 'Results for “' ~ q ~ '”' if q else 'All movies and shows' }} on Babelcue Index{% endblock %}
+{% block head %}
+<div class="wide head">
+<h1>{{ 'Results for “' ~ q ~ '”' if q else 'All movies and shows' }}</h1>
+{{ parts.find(q, kind) }}
+</div>
+{% endblock %}
+{% block main %}
+<section class="wide section">
+<div class="kinds" role="group" aria-label="Show">
+{% for k, name in (('', 'All'), ('movie', 'Movies'), ('series', 'TV shows')) %}<a href="{{ to(k) }}"{% if k == kind %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+<span class="quiet">{{ '{:,}'.format(count) }} {{ 'result' if count == 1 else 'results' }}</span>
+</div>
+{% if rows %}{{ parts.rows(rows) }}
+{% if pages > 1 %}<nav class="pages" aria-label="Pages"><span>{% if number > 1 %}<a href="{{ to(kind, number - 1) }}">Previous</a>{% endif %}</span><span class="quiet">Page {{ number }} of {{ pages }}</span><span>{% if number < pages %}<a href="{{ to(kind, number + 1) }}">Next</a>{% endif %}</span></nav>{% endif %}
+{% else %}<p>Nobody has reported this one yet, so whether it needs forced subtitles is not known.</p>{% endif %}
+</section>
+{% endblock %}

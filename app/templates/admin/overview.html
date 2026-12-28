@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Admin{% endblock %}
+{% block nav %}<a href="/admin/add">Add a title</a>{% endblock %}
+{% block head %}<div class="wide head"><h1>Admin</h1><p>{{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows{% if change %}, last changed {{ change.at.strftime('%B %-d, %Y at %H:%M') }} UTC{% endif %}</p></div>{% endblock %}
+{% block main %}<div class="wide section blocks">
+<section><h2>Titles</h2><p>To correct a title, open its page and choose Edit.</p><p class="actions"><a class="button" href="/admin/add">Add a title</a><a class="button plain" href="/search">Find a title</a></p>
+{% if hidden %}<p class="source">Hidden: {% for t in hidden %}<a href="/admin/title/{{ t.id }}">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</section>
+<section><h2>Community sheet</h2><p>{{ '{:,}'.format(sources.get('sheet', 0)) }} reports come from the sheet, {{ '{:,}'.format(sources.get('admin', 0)) }} from you. Importing replaces only those from the sheet. Your own reports and corrected names stay.</p>
+<div class="actions"><form method="post" action="/admin/import"><button>Import the sheet again</button></form>
+<details><summary class="button plain">Remove the sheet’s data</summary><form method="post" action="/admin/remove-sheet"><p class="actions"><button>Yes, remove all of it</button></p></form></details></div></section>
+<section><h2>Passkeys</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Added</th><th scope="col">Last used</th></tr></thead><tbody>
+{% for p in passkeys %}<tr><td><b>{{ p.name }}</b></td><td>{{ p.created_at.strftime('%Y-%m-%d') }}</td><td>{{ p.used_at.strftime('%Y-%m-%d %H:%M') ~ ' UTC' if p.used_at else 'Not yet' }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="source">To add another, run <code>python -m app.cli setup-link</code> on the server.</p>
+<form class="actions" method="post" action="/admin/sign-out"><button class="plain">Sign out</button><button class="plain" name="everywhere" value="true">Sign out everywhere</button></form></section>
+<section><h2>What happened</h2><div class="scroll"><table><tbody>{% for l in log %}<tr><td>{{ l.at.strftime('%Y-%m-%d %H:%M') }} UTC</td><td>{{ l.action }}</td></tr>{% endfor %}</tbody></table></div></section>
+</div>{% endblock %}

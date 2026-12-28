@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% block title %}Babelcue Index: which movies and shows need forced subtitles{% endblock %}
+{% block top %}home{% endblock %}
+{% block scene %}
+<svg class="scene" aria-hidden="true" viewBox="0 0 1280 680" preserveAspectRatio="xMidYMax slice">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="sky-1" offset="0"/><stop class="sky-1" offset=".3"/><stop class="sky-2" offset=".62"/><stop class="sky-3" offset="1"/></linearGradient></defs>
+<rect width="1280" height="680" fill="url(#sky)"/>
+<circle class="sun" cx="985" cy="330" r="112"/>
+<path class="h1" d="M0 452 C120 400 210 424 310 382 C420 336 500 420 640 398 C780 376 850 330 960 372 C1080 418 1170 366 1280 392 V680 H0Z"/>
+<path class="h2" d="M0 500 C150 452 300 486 450 460 C610 432 720 494 880 462 C1040 430 1150 470 1280 446 V680 H0Z"/>
+<path class="h3" d="M0 560 C190 508 360 548 560 530 C760 512 900 470 1060 492 C1160 506 1230 498 1280 490 V680 H0Z"/>
+<path class="h4" d="M0 622 C260 582 520 604 760 590 C960 578 1130 566 1280 574 V680 H0Z"/>
+<g class="h4"><circle cx="944" cy="376" r="15"/><path d="M944 388 C918 392 912 440 902 494 L986 488 C978 436 970 392 944 388Z"/><circle cx="1034" cy="384" r="14"/><path d="M1034 396 C1010 400 1006 444 1000 490 L1072 494 C1066 442 1058 400 1034 396Z"/><path d="M1076 356 L1081 356 L1086 494 L1081 494Z"/><path d="M1052 412 L1080 420 L1079 427 L1050 422Z"/></g>
+</svg>
+{% endblock %}
+{% block head %}
+<div class="wide hero">
+<div>
+<h1>Find out what needs forced subtitles</h1>
+<p class="lead">Look up a movie or show to see if characters speak another language, and whether you need subtitles to follow it.</p>
+{{ parts.find() }}
+</div>
+<p class="line" aria-hidden="true">[speaking Elvish]</p>
+</div>
+{% endblock %}
+{% block main %}
+<section class="wide section">
+<h2>Recent movies</h2>
+{% if rows %}{{ parts.rows(rows) }}
+<p class="pages"><a href="/search">Browse all {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows</a></p>
+{% else %}<p>Nothing is listed yet.</p>{% endif %}
+</section>
+<section class="dark">
+<div class="wide about">
+<h2>Forced subtitles cover only the parts you wouldn’t understand</h2>
+<div><p>You watch in English and need no subtitles, until two characters switch to Elvish. A forced subtitle track shows just those lines.</p>
+<p>Many copies leave that track out. Here you can see whether you’re missing something, and where.</p></div>
+</div>
+</section>
+{% endblock %}

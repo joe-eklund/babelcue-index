@@ -1,0 +1,58 @@
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% set what = 'show' if title.kind == 'series' else 'movie' %}
+{% block title %}{{ title.name }}{{ ' (%d)' % title.year if title.year }}: forced subtitles on Babelcue Index{% endblock %}
+{% block description %}Does {{ title.name }} need forced subtitles? {{ verdict.label }}.{% endblock %}
+{% block nav %}{% if admin %}<a href="/admin/title/{{ title.id }}">Edit</a>{% endif %}{% endblock %}
+{% block head %}
+<div class="wide head split">
+<div>
+<h1>{{ title.name }}</h1>
+<p>{{ title.year ~ ' ' if title.year }}{{ 'TV show' if what == 'show' else 'movie' if title.year else 'Movie, year not known' }}{{ ', with ' ~ listing(languages) if languages }}</p>
+</div>
+<div>
+{{ parts.label(verdict, big=True) }}
+<p>
+{% if what == 'show' %}{% if verdict.leaning == 'needed' %}At least one episode has scenes in another language that need subtitles.{% else %}See the episodes below.{% endif %}
+{% elif verdict.leaning == 'needed' %}{{ 'The report says that you need' if verdict.code == 'single' else 'People say that you need' }} forced subtitles to follow this movie.
+{% elif verdict.leaning == 'optional' %}{{ 'The report says that' if verdict.code == 'single' else 'People say that' }} only a few words are in another language.
+{% elif verdict.leaning == 'not_needed' %}{{ 'The report says that you don’t need' if verdict.code == 'single' else 'People say that you don’t need' }} forced subtitles for this movie.
+{% else %}Reports about this movie say different things.{% endif %}
+</p>
+</div>
+</div>
+{% endblock %}
+{% block main %}
+{% if what == 'movie' and starts %}
+<section class="dark"><div class="wide">
+<h2>{{ listing(languages) if languages|length in (1, 2) else 'Another language' }} can be heard from</h2>
+<ul class="times">{% for t in starts %}<li>{{ clock(t) }}</li>{% endfor %}</ul>
+</div></section>
+{% endif %}
+<div class="wide section">
+{% if what == 'movie' %}
+{% if copies %}<h2>Does your copy have them?</h2>
+{% if all_burned_in %}<p class="season">On every copy reported so far, they are part of the picture. You see them without turning anything on.</p><br>{% endif %}
+{{ parts.copies(copies) }}
+<p class="source">Times can differ a little between copies.</p>
+{% elif verdict.leaning == 'not_needed' %}<p>If you noticed another language, or your copy shows subtitles, this entry may be wrong.</p>
+{% else %}<p>Nothing is known about single copies yet.</p>{% endif %}
+{% else %}
+{% for season in seasons %}
+<section class="season">
+<h2>Season {{ season.number }} <span>{{ season.summary }}</span></h2>
+{% if season.whole.reports %}<p>{{ parts.label(season.whole) }} for the season as a whole. Which episodes is not known{{ ', apart from these' if season.episodes }}.</p><br>
+{% set about = season.reports|selectattr('episode', 'none')|map(attribute='copies')|sum(start=[]) %}{% if about %}{{ parts.copies(about) }}{% endif %}{% endif %}
+{% if season.episodes %}<div class="scroll"><table>
+<thead><tr><th scope="col">Episode</th><th scope="col">Verdict</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th></tr></thead><tbody>
+{% for number, verdict, reports in season.episodes %}{% set about = reports|map(attribute='copies')|sum(start=[]) %}
+<tr><td><b>{{ number }}</b></td><td>{{ parts.label(verdict) }}</td>
+<td>{% for c in about %}{{ DELIVERY.get(c.delivery, 'Not known') }}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
+<td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="source">Episodes that are not listed have not been checked, or nobody noticed anything.</p>{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% if from_sheet %}<p class="source">From the <a href="{{ settings().sheet_link }}" rel="noopener">community sheet</a>. <a href="/about">Where the data comes from</a></p>{% endif %}
+</div>
+{% endblock %}
