@@ -39,6 +39,9 @@ def create_app() -> FastAPI:
     async def guard(request: Request, call_next):
         path = request.url.path
         request.state.caller = caller(request.client.host if request.client else "")
+        if path == "/healthz":  # the server asks for this every 30 seconds
+            for limit in (app.state.page_limit, app.state.api_limit, app.state.sign_in_limit):
+                limit.forget()
         free = path.startswith("/static/") or path == "/healthz"
         if not free and (wait := app.state.page_limit.wait(request.state.caller)):
             response = PlainTextResponse(MESSAGES[429], 429, {"Retry-After": str(wait)})

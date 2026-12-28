@@ -16,8 +16,12 @@
 <p>A movie that is not listed has not been checked. That does not mean that it needs nothing.</p>
 <h2>Download everything</h2>
 <p>All data is in one file, about {{ (size / 1024)|round|int }} KB: <a href="/api/v1/titles.json">titles.json</a>. Please ask at most a few times a day, and send the <code>ETag</code> of your last copy as <code>If-None-Match</code>. If nothing has changed, the answer is empty. If you get status 429, wait for the number of seconds in <code>Retry-After</code>.</p>
+<h2 id="use">Using this data</h2>
+<p>You are welcome to look things up, link here and use the download. The data comes from volunteers and can be wrong or incomplete, and the site can change or be offline. It is offered as it is, without any guarantee.</p>
+<p>Please keep automatic requests within the limits above. Whoever sends far too many can be blocked.</p>
+<p>If something here is wrong or should be removed, <a href="#contact">write to us</a>.</p>
 <h2>Privacy</h2>
-<p>There are no accounts for visitors, no ads and no tracking. The site loads nothing from other companies and sets no cookies when you only look things up. If you switch between light and dark mode, only your browser remembers it.</p>
+<p>No accounts for visitors, no ads, no tracking and no cookies. <a href="/privacy">Read what is stored</a>.</p>
 <h2 id="contact">Contact</h2>
 <p>Is an entry wrong, or do you have a question? Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>, or open an issue <a href="https://github.com/joe-eklund/babelcue-index/issues">on GitHub</a>, where everyone can read it.</p>
 </div></div>

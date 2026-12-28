@@ -97,6 +97,11 @@ def about(request: Request, s: Db):
     return page(request, "about.html", totals=view.totals(s), size=len(export.current(s).packed))
 
 
+@router.get("/privacy")
+def privacy(request: Request):
+    return page(request, "privacy.html")
+
+
 @router.get("/api/v1/titles.json")
 def download(request: Request, s: Db):
     if wait := request.app.state.api_limit.wait(request.state.caller):

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Privacy: Babelcue Index{% endblock %}
+{% block description %}What Babelcue Index stores about its visitors.{% endblock %}
+{% block head %}<div class="wide head"><h1>Privacy</h1><p>Last changed on December 28, 2026</p></div>{% endblock %}
+{% block main %}
+<div class="wide section"><div class="prose">
+<p>You can use Babelcue Index without an account. There are no ads and no tracking, and visits are not logged. The pages load nothing from other companies.</p>
+<h2>Your IP address</h2>
+<p>Your browser sends your IP address with every request, as it does to any website. The site keeps it in memory for up to about an hour, only to limit how many requests one visitor can make. This keeps the site working for everyone. It is not saved to disk or used for anything else.</p>
+<h2>What you search for</h2>
+<p>Searches are answered and then forgotten. They are not saved.</p>
+<h2>Cookies</h2>
+<p>There are none for visitors. If you switch between light and dark mode, your browser remembers that, and it is not sent to the site. Only the administrator gets a cookie, to stay signed in.</p>
+<h2>If you write to us</h2>
+<p>Your email address and message are used to answer you, and deleted when they are no longer needed. The email is forwarded by Namecheap to the operator’s mailbox at an email provider. Issues on GitHub are public, and GitHub’s own privacy policy applies there.</p>
+<h2>Hosting</h2>
+<p>The site runs on a server rented from DigitalOcean, a company in the United States. Everything you send to the site or receive from it passes through that server. Data is not sold or given to anyone else, unless the law requires it.</p>
+<h2>Your rights</h2>
+<p>You can ask what is stored about you, and ask for it to be corrected or deleted. Depending on where you live, you may have more rights, such as objecting to how your data is used or complaining to a data protection authority. Where the law asks for a reason to use your data, it is the interest in keeping the site working and in answering messages.</p>
+<h2>Who is responsible</h2>
+<p>The operator of Babelcue Index. Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>.</p>
+<p>If this page changes, so does the date at the top.</p>
+</div></div>
+{% endblock %}

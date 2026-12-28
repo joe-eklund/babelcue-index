@@ -174,7 +174,7 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
         seen, problems = [], []
         page.on("request", lambda r, seen=seen: seen.append(r.url))
         page.on("console", lambda m, p=problems: p.append(m.text) if m.type in ("error", "warning") else None)
-        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", *titles]:
+        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", *titles]:
             page.goto(site + address)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)
@@ -213,6 +213,12 @@ def test_contact(client):
     assert "no subtitles to download" in client.get("/").text
     text = client.get("/about").text
     assert 'href="mailto:contact@babelcue.com"' in text and "babelcue-index/issues" in text
+
+
+def test_privacy(client):
+    assert 'href="/privacy"' in client.get("/").text
+    answer = client.get("/privacy")
+    assert "contact@babelcue.com" in answer.text and "set-cookie" not in answer.headers
 
 
 def test_filter_links(client, data):

@@ -30,6 +30,13 @@ class Limit:
                 self._free_at.popitem(last=False)
             return 0
 
+    def forget(self, now: float | None = None) -> None:
+        """Drops the addresses that no longer matter. The privacy page promises this."""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            for name in [n for n, free_at in self._free_at.items() if free_at <= now]:
+                del self._free_at[name]
+
 
 def caller(address: str) -> str:
     """One IPv6 connection has a whole /64 network of addresses, so those count as one."""

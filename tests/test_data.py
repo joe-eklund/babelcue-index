@@ -112,6 +112,10 @@ def test_limit():
     assert limit.wait("b", 0) == 0
     assert limit.wait("a", 21) == 0 and limit.wait("a", 21) > 0
     assert limit.wait("a", 500) == 0
+    limit.forget(510)
+    assert list(limit._free_at) == ["a"]
+    limit.forget(521)
+    assert not limit._free_at
     assert caller("2001:db8::1") == caller("2001:db8::ffff") != caller("2001:db8:0:1::1")
     assert caller("203.0.113.7") == "203.0.113.7"
 
