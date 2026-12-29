@@ -90,13 +90,23 @@ def seconds(text: str) -> list[int]:
 
 def numbers(text: str) -> list[int] | None:
     """'1-3, 5 & 8' becomes [1, 2, 3, 5, 8]. None if there is anything else in it."""
-    text = re.sub(r"\(?\ball\b\)?|\beps?\b\.?|\bepisodes?\b", " ", text, flags=re.I).strip()
-    if not re.fullmatch(r"\d{1,3}(\.0)?(\s*(-|to|,|&|and|\s)\s*\d{1,3})*", text, re.I):
-        return None
+    parts = re.findall(r"\d+|[a-z]+\.?|\S", re.sub(r"(\d)\.0\b", r"\1", text.lower()))
+    ignored = {"all", "ep", "ep.", "eps", "eps.", "episode", "episodes", "(", ")"}
+    parts = [p for p in parts if p not in ignored]
     found: set[int] = set()
-    for first, last in re.findall(r"(\d{1,3})(?:\.0)?(?:\s*(?:-|to)\s*(\d{1,3}))?", text):
-        found.update(range(int(first), int(last or first) + 1))
-    return sorted(found)
+    first, to = None, False  # the number before, and whether a range has begun
+    for part in parts:
+        if part.isdecimal() and len(part) <= 3:
+            number = int(part)
+            found.update(range(first, number + 1) if to else [number])
+            first, to = number, False
+        elif part in ("-", "to") and first is not None and not to:
+            to = True
+        elif part in (",", "&", "and") and first is not None and not to:
+            first = None
+        else:
+            return None
+    return None if to or not found or first is None else sorted(found)
 
 
 def _movie_name(raw: str) -> tuple[str, int | None, str | None, str | None]:
