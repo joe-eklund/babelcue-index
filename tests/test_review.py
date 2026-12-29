@@ -120,7 +120,10 @@ def test_correct_what_the_sheet_says(look, signed_in, s):
 
     assert look(movies=[UP, GONE, LOST], shows=[SHOW]) == {}  # a correction is not a change in the sheet
     changes = look(movies=[UP[:4] + ("French", "Forced"), GONE, LOST], shows=[SHOW])
-    assert changes["Up"].corrected and "would replace your correction" in signed_in.get("/admin/sheet").text
+    assert changes["Up"].parts[0].mine == [
+        "Needed: US Blu-ray; Burned in; Spanish; 0:12:00", "Needed: UHD DVD; Subtitle track"]
+    assert changes["Up"].corrected and "<i>Yours</i>" in signed_in.get("/admin/sheet").text
+    assert "would replace your correction" in signed_in.get("/admin/sheet").text
     decide(signed_in, s, "ignore", changes["Up"])
     assert up.reports[0].copies[0].starts == [720]
 

@@ -202,7 +202,7 @@ button.small, .button.small { min-height: 40px; padding: 4px 14px; font-size: 15
 .form .full { grid-column: 1 / -1; }
 .blocks { display: grid; gap: 52px; }
 .blocks h2 { margin-bottom: 16px; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 16px; }
 .problem { margin-top: 16px; font-weight: 600; color: var(--link); }
 
 footer { color: #fff; background: var(--footer); }

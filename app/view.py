@@ -265,6 +265,7 @@ class PartChange:
     name: str
     old: list[str]
     new: list[str]
+    mine: list[str] = field(default_factory=list)  # what the admin corrected it to
 
 
 @dataclass
@@ -294,6 +295,23 @@ def _in_words(parts: list[dict]) -> list[str]:
     return lines
 
 
+def _corrected(reports: list[Report], part: tuple) -> list[str]:
+    lines = []
+    for r in reports:
+        if r.corrected_from and sheet.part_of(r) == part:
+            if (r.season, r.episode) != part:
+                lines.append(_part_name(r.season, r.episode))
+            lines += _in_words([{"answer": r.answer, "copies": [
+                {k: getattr(c, k) for k in ("regions", "media", "edition", "delivery", "languages", "starts")}
+                for c in r.copies]}])
+    return lines
+
+
+def _part_name(season: int | None, episode: int | None) -> str:
+    return ("" if season is None else f"Season {season}" if episode is None
+            else f"Season {season}, episode {episode}")
+
+
 def sheet_changes(s: Session, count: int = 100) -> tuple[list[SheetChange], int]:
     order = case((SheetRow.found.is_(None), 2), (SheetRow.title_id.is_(None), 1), else_=0)
     total = s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING))
@@ -309,17 +327,14 @@ def sheet_changes(s: Session, count: int = 100) -> tuple[list[SheetChange], int]
         old, new = r.said if what != "new" else None, r.found
         parts = sheet.changed_parts(old, new)
         a, b = sheet.parts_of(old), sheet.parts_of(new)
-        listed = [PartChange(
-            "" if season is None else f"Season {season}" if episode is None
-            else f"Season {season}, episode {episode}",
-            _in_words(a.get((season, episode), [])), _in_words(b.get((season, episode), [])))
-            for season, episode in parts[:12]]
+        mine = title.reports if title else []
+        listed = [PartChange(_part_name(*part), _in_words(a.get(part, [])), _in_words(b.get(part, [])),
+                             _corrected(mine, part)) for part in parts[:12]]
         if old and new and old["year"] != new["year"]:
             years = [[str(x["year"] or "Not known")] for x in (old, new)]
             listed.insert(0, PartChange("Year", *years))
         if old and new and old["also"] != new["also"]:
             listed.insert(0, PartChange("Other names", old["also"], new["also"]))
-        mine = title.reports if title else []
         changes.append(SheetChange(
             r.id, what, r.kind, title.name if title else (new or old)["name"], r.year, title, listed,
             max(0, len(parts) - 12),
