@@ -25,7 +25,7 @@
 <div><dt>{{ parts.label(labels.single) }}</dt><dd>One source says so, and nobody has confirmed it yet. The sheet counts as one.</dd></div>
 <div><dt>{{ parts.label(labels.probably) }}</dt><dd>Most reports agree, but there are only a few, or some say something else.</dd></div>
 <div><dt>{{ parts.label(labels.needed) }}</dt><dd>Several reports agree.</dd></div>
-<div><dt class="each">{% for v in labels.verified %}{{ parts.label(v) }}{% endfor %}</dt><dd>Babelcue Index admins have checked it on their own copy. This decides the label, whatever the reports say.</dd></div>
+<div class="each"><dt>{% for v in labels.verified %}{{ parts.label(v) }}{% endfor %}</dt><dd>Babelcue Index admins have checked it on their own copy. This decides the label, whatever the reports say.</dd></div>
 </dl>
 <p>“Reported as not needed” often comes from the sheet’s list of discs without forced subtitles. For some of these movies, the subtitles may be part of the picture or missing.</p>
 <p>A movie that is not listed has not been checked. That does not mean that it needs nothing.</p>
