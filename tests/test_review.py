@@ -165,3 +165,5 @@ def test_the_about_page_shows_the_labels(client):
     for label in ("Needed", "Optional", "Not needed", "People disagree", "Reported as needed", "Probably needed"):
         assert re.search(rf'<span class="label [^"]*"><svg.*?</svg>{label}', text), label
     assert all(re.search(rf'class="icon {kind}"', text) for kind in view.DELIVERY)
+    for label in ("Needed", "Optional", "Not needed"):
+        assert re.search(rf'</svg>{label} <span class="verified">', text), label

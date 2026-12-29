@@ -329,4 +329,4 @@ def examples() -> dict[str, Verdict]:
     return {answer: decide([answer] * 100, rules) for answer in ANSWERS} | {
         "disagree": decide(["needed", "not_needed"] * 50, rules), "single": decide(["needed"], rules),
         "probably": Verdict("probably_needed", "Probably needed", 2, "needed"),
-        "verified": decide(["needed"], rules, "needed")}
+        "verified": [decide([answer], rules, answer) for answer in ("needed", "optional", "not_needed")]}

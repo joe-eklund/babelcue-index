@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}{{ 'Add a passkey' if setup else 'Sign in' }}{% endblock %}
-{% block head %}<div class="wide head"><h1>{{ 'Add a passkey' if setup else 'Sign in' }}</h1>{% if not setup %}<p>Only for the person who runs this website. Nobody else needs an account.</p>{% endif %}</div>{% endblock %}
+{% block head %}<div class="wide head"><h1>{{ 'Add a passkey' if setup else 'Sign in' }}</h1>{% if not setup %}<p>Only for Babelcue Index admins. Nobody else needs an account.</p>{% endif %}</div>{% endblock %}
 {% block main %}<div class="wide section">
 <form data-passkey="{{ 'setup' if setup else 'sign-in' }}">
 {% if setup %}<div class="form"><label>Name of this passkey <input name="name" value="Passkey" maxlength="60" required></label></div>{% endif %}
