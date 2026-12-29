@@ -30,7 +30,7 @@ services:
       CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@babelcue.com}
       ALLOW_SEARCH_ENGINES: ${ALLOW_SEARCH_ENGINES:-false}
       FIND_NUMBERS: ${FIND_NUMBERS:-true}
-      WIKIDATA_USER_AGENT: ${WIKIDATA_USER_AGENT:-title-matcher/1.0}
+      WIKIDATA_USER_AGENT: ${WIKIDATA_USER_AGENT:-BabelcueIndex/1.0 (contact@babelcue.com)}
       # Only Caddy can reach this container, so its word on visitors' addresses is good.
       FORWARDED_ALLOW_IPS: "*"
     healthcheck:
