@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 import openpyxl
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import store
@@ -248,6 +248,10 @@ def save(s: Session, result: Result) -> Counter:
         s.add(Report(title_id=title.id, season=e.season, episode=e.episode, source="sheet",
                      answer=e.answer, copies=[Copy(**vars(c)) for c in e.copies]))
     s.flush()
+    for title in s.scalars(select(Title).where(Title.id.in_(
+            select(Report.title_id).where(Report.source == "sheet").group_by(Report.title_id)
+            .having(func.count() > 1)), Title.kind == "movie")).all():
+        store.one_from_sheet(s, title)
     _tidy(s)  # only now, so that a title still in the sheet keeps its id and its numbers
     store.changed(s)
     counts = Counter(e.answer for e in result.entries)

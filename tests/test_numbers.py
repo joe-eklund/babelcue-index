@@ -130,9 +130,17 @@ def test_the_admin_decides(signed_in, data, wikidata):
     assert signed_in.get("/admin/numbers").status_code == signed_in.post(to).status_code == 303
 
 
-def test_a_title_listed_twice(signed_in, data, wikidata):
-    assert store.find(data, "movie", "Dune", None)  # the sample has it with and without a year
+def test_a_title_listed_with_and_without_its_year(data, wikidata):
+    without = store.find(data, "movie", "Dune", None).id
     wikidata.known.append(("P4947", item("Dune", 2021, "tt1160419", 438631)))
+    everything()
+    dune = get(data, "movie", "Dune", 2021)
+    assert get(data, "movie", "Dune", None).id == dune.id and not data.get(Title, without)
+    assert (dune.tmdb, [r.answer for r in dune.reports]) == (438631, ["needed"])
+
+
+def test_a_remake_is_not_joined(signed_in, data, wikidata):
+    wikidata.known += [("P4947", item("Dune", 2021, "tt1160419", 438631)), ("P4947", item("Dune", 1984, "tt0087182", 841))]
     everything()
     assert get(data, "movie", "Dune", 2021).tmdb == 438631 and get(data, "movie", "Dune", None).tmdb is None
     assert "Already listed as" in signed_in.get("/admin/numbers").text

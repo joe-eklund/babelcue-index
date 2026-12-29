@@ -147,10 +147,17 @@ def _match(size: int) -> int:
                 continue
             matches = found[title.name]
             right = choose(title.year, matches)
-            if right and s.scalar(select(Title.id).where(
-                    Title.kind == title.kind, Title.tmdb == right.tmdb, Title.id != title.id).limit(1)):
-                right = None  # two titles cannot be the same one
             title.numbers_checked_at = datetime.now(UTC)
+            other = right and s.scalar(select(Title).where(
+                Title.kind == title.kind, Title.tmdb == right.tmdb, Title.id != title.id).limit(1))
+            if other and title.key == other.key and (title.year is None) != (other.year is None):
+                # Listed with and without its year. Only the name would not be enough: it may be a remake.
+                dated, other = (title, other) if title.year else (other, title)
+                title = store.correct(s, other, dated.name, dated.year)
+                store.log(s, f"Joined two entries for {title.name} ({title.year})")
+                changed = True
+            elif other:
+                right = None  # two titles cannot be the same one
             if right:
                 title.imdb, title.tmdb, title.numbers_from = right.imdb, right.tmdb, "wikidata"
                 title.numbers_found = None

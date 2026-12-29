@@ -16,7 +16,7 @@
 {% elif what == 'show' %}{% if verdict.leaning == 'needed' %}{{ '1 unconfirmed report says that at' if verdict.code == 'single' else 'At' }} least one episode has scenes in another language that need subtitles.{% else %}See the episodes below.{% endif %}
 {% elif verdict.leaning == 'needed' %}{{ '1 unconfirmed report says that you need' if verdict.code == 'single' else 'People say that you need' }} forced subtitles to follow this movie.
 {% elif verdict.leaning == 'optional' %}{{ '1 unconfirmed report says that' if verdict.code == 'single' else 'People say that' }} only a few words are in another language.
-{% elif verdict.leaning == 'not_needed' %}{{ '1 unconfirmed report says that you don’t need' if verdict.code == 'single' else 'People say that you don’t need' }} forced subtitles for this movie.
+{% elif verdict.leaning == 'not_needed' %}{{ '1 unconfirmed report says that you probably don’t need' if only_sheet else '1 unconfirmed report says that you don’t need' if verdict.code == 'single' else 'People say that you don’t need' }} forced subtitles for this movie.
 {% else %}Reports about this movie say different things.{% endif %}
 </p>
 </div>
@@ -42,6 +42,7 @@
 {% if all_burned_in %}<p class="season">On every copy reported so far, they are part of the picture. You see them without turning anything on.</p><br>{% endif %}
 {{ parts.copies(copies) }}
 <p class="source">Times can differ a little between copies.</p>
+{% elif verdict.leaning == 'not_needed' and only_sheet %}<p class="prose">The sheet lists this movie because its disc has no forced subtitles to turn on. Usually, that means that it needs none. But they could also be part of the picture, or be missing.</p>
 {% elif verdict.leaning == 'not_needed' %}<p>If you noticed another language, or your copy shows subtitles, this entry may be wrong.</p>
 {% else %}<p>Nothing is known about single copies yet.</p>{% endif %}
 {% else %}

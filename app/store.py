@@ -4,7 +4,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import AdminLog, Alias, Change, Report, Title
+from app.models import AdminLog, Alias, Change, Copy, Report, Title
 from app.names import key
 
 
@@ -46,6 +46,22 @@ def add_alias(s: Session, title: Title, name: str) -> None:
         s.flush()
 
 
+def one_from_sheet(s: Session, title: Title) -> None:
+    """The sheet counts as one report about a movie. Its tab "No Subtitles" is about discs without
+    forced subtitles, so what it lists on its other tab, with the scene or the language, wins."""
+    if title.kind != "movie":
+        return
+    first, *others = s.scalars(select(Report).where(Report.title_id == title.id, Report.source == "sheet")
+                               .order_by(Report.answer != "needed", Report.id)).all() or [None]
+    for report in others:
+        if report.answer == first.answer:
+            s.execute(update(Copy).where(Copy.report_id == report.id).values(report_id=first.id))
+        s.expire(report)
+        s.delete(report)
+    s.flush()
+    s.expire(title)
+
+
 def correct(s: Session, title: Title, name: str, year: int | None) -> Title:
     """Rename a title. If the right one exists already, the two become one."""
     old = (title.kind, title.key, title.year)
@@ -65,6 +81,7 @@ def correct(s: Session, title: Title, name: str, year: int | None) -> Title:
         s.delete(title)
         s.flush()
         title = other
+        one_from_sheet(s, title)
     else:
         title.name, title.key, title.year = name, new_key, year
         if title.numbers_from != "admin":  # they were found under the old name

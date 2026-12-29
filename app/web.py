@@ -89,6 +89,7 @@ def title(request: Request, s: Db, name: str):
         languages=view.languages_of(copies), starts=sorted({t for c in copies for t in c.starts}),
         all_burned_in=bool(known) and set(known) == {"burned_in"},
         seasons=view.seasons_of(title), from_sheet=any(r.source == "sheet" for r in title.reports),
+        only_sheet=all(r.source == "sheet" for r in title.reports),
         admin=auth.signed_in(request, s))
 
 

@@ -6,7 +6,7 @@ from app.limits import Limit, caller
 from app.models import Report, Title
 from app.names import key, tidy
 from app.verdict import decide
-from tests.conftest import SAMPLE
+from tests.conftest import SAMPLE, make_sheet
 
 
 def test_names():
@@ -86,12 +86,26 @@ def test_import_again_keeps_corrections_and_own_reports(data):
     assert s.scalar(select(func.count(Report.id))) == 1
 
 
+def test_the_tab_about_scenes_wins(s):
+    sheet.save(s, sheet.read(make_sheet(
+        movies=[("BD", "US", "Geostorm (2017)", "0:10:00", "Hindi", "Hardcoded")],
+        none=[("Geostorm (2017)", True, None), ("Up (2009)", True, None), ("Up", True, None)])))
+    s.commit()
+    assert [(t.name, view.verdict_of(t).label, t.reports[0].copies != []) for t in s.scalars(select(Title).order_by(Title.name))] == [
+        ("Geostorm", "Reported as needed", True), ("Up", "Reported as not needed", False)]
+
+
 def test_correcting_to_an_existing_title_joins_them(data):
     s = data
     title = store.correct(s, store.find(s, "movie", "Dune", None), "Dune", 2021)
     s.commit()
     s.expire_all()
-    assert view.verdict_of(title).label == "People disagree"
+    # Both are from the sheet, and what it says about the scene wins.
+    assert view.verdict_of(title).label == "Reported as needed" and len(title.reports) == 1
+    sheet.save(s, sheet.read(SAMPLE))
+    s.commit()
+    s.expire_all()
+    assert view.verdict_of(title).label == "Reported as needed" and len(title.reports) == 1
     assert store.find(s, "movie", "Dune", None).id == title.id
 
 
