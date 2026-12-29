@@ -127,7 +127,7 @@ def test_download_is_limited(client, data):
     assert client.get("/").status_code == 200
 
 
-ADMIN = ["/admin", "/admin/add", "/admin/title/1"]
+ADMIN = ["/admin", "/admin/add", "/admin/title/1", "/admin/sheet", "/admin/report/1"]
 
 
 def test_admin_needs_a_session(client, data):
@@ -137,7 +137,8 @@ def test_admin_needs_a_session(client, data):
         assert (reply.status_code, reply.headers.get("location")) == (303, "/admin/sign-in")
     before = data.scalar(select(func.count(Report.id)))
     for address in ("/admin/import", "/admin/remove-sheet", "/admin/add", "/admin/title/1",
-                    "/admin/title/1/report", "/admin/report/1/remove", "/admin/sign-out"):
+                    "/admin/title/1/report", "/admin/report/1/remove", "/admin/report/1", "/admin/report/1/undo",
+                    "/admin/sheet", "/admin/sign-out"):
         assert client.post(address, data={"name": "x", "kind": "movie", "answer": "needed"}).status_code == 303
     assert data.scalar(select(func.count(Report.id))) == before
     client.cookies.set("session", "made-up")
@@ -214,8 +215,8 @@ def test_passkey_in_a_browser(site, data, browser, monkeypatch):
     page.goto(f"{site}/admin")
     page.get_by_role("button", name="Sign in with a passkey").click()
     expect(page.get_by_role("heading", name="Admin")).to_be_visible()
-    page.get_by_role("button", name="Import the sheet again").click()
-    expect(page.get_by_text("Imported the community sheet").first).to_be_visible()
+    page.get_by_role("button", name="Check the sheet for changes").click()
+    expect(page.get_by_text("Nothing is waiting for you")).to_be_visible()
     assert not problems
 
     # The same link again, and then no known passkey.

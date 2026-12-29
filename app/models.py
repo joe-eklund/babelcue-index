@@ -83,6 +83,8 @@ class Report(Base):
     episode: Mapped[int | None]  # without one, the report is about the whole season
     source: Mapped[str]
     answer: Mapped[str]
+    # Set once the admin has corrected a report from the sheet: the season and episode it had there.
+    corrected_from: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     title: Mapped[Title] = relationship(back_populates="reports")
     copies: Mapped[list[Copy]] = relationship(
@@ -105,6 +107,23 @@ class Copy(Base):
     edition: Mapped[str | None]
     languages: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     starts: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")  # seconds
+
+
+class SheetRow(Base):
+    """What the sheet says about one title. It is kept apart from the reports, so a correction is
+    not taken for a change in the sheet, and nothing changes before the admin has seen it."""
+
+    __tablename__ = "sheet_row"
+    __table_args__ = (
+        UniqueConstraint("kind", "key", "year", name="sheet_row_once", postgresql_nulls_not_distinct=True),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]
+    key: Mapped[str]
+    year: Mapped[int | None]
+    said: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # used or ignored by the admin
+    found: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # at the last look
+    title_id: Mapped[int | None] = mapped_column(ForeignKey("title.id", ondelete="SET NULL"), index=True)
 
 
 class News(Base):

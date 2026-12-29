@@ -25,6 +25,15 @@ def import_sheet(args) -> None:
     for row, why in result.skipped if args.show_skipped else []:
         print(f"Left out: {row} ({why})")
     with db.session() as s:
+        if not sheet.is_first(s):
+            count = sheet.check(s, result)
+            s.commit()
+            if not count:
+                print("Nothing has changed in the sheet.")
+                return
+            print(f"{count} titles differ. Nothing was changed. Please decide about them here:")
+            print(f"  {get_settings().origin}/admin/sheet")
+            return
         counts = sheet.save(s, result)
         s.commit()
     print(f"Imported {counts.total()} reports: {counts['needed']} needed, "
@@ -46,7 +55,8 @@ def main() -> None:
     commands = parser.add_subparsers(required=True)
     command = commands.add_parser("setup-link", help="make a link for adding a passkey")
     command.set_defaults(run=setup_link)
-    command = commands.add_parser("import-sheet", help="import the community sheet again")
+    command = commands.add_parser("import-sheet",
+                                  help="import the community sheet, or look for changes in it")
     command.add_argument("--file", type=Path, help="an .xlsx file instead of a download")
     command.add_argument("--show-skipped", action="store_true", help="list the rows left out")
     command.set_defaults(run=import_sheet)

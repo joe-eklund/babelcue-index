@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Correct {{ title.name }}{% endblock %}
+{% block nav %}<a href="/admin">Admin</a>{% endblock %}
+{% block head %}<div class="wide head"><h1>Correct {{ title.name }}</h1><p>{% if report.source == 'sheet' %}The sheet stays named as the source, and the page says that it was corrected.{% else %}This is your own report.{% endif %} <a href="/admin/title/{{ title.id }}">Back</a></p></div>{% endblock %}
+{% block main %}<div class="wide section"><form class="blocks" method="post">
+<div class="form"><label>Forced subtitles are <select name="answer">{% for code, name in ANSWERS.items() %}<option value="{{ code }}"{% if code == report.answer %} selected{% endif %}>{{ name|lower }}</option>{% endfor %}</select></label>
+{% if title.kind == 'series' %}<label>Season <input name="season" required inputmode="numeric" pattern="\d{1,4}" value="{{ report.season }}"></label>
+<label>Episode <input name="episode" inputmode="numeric" pattern="\d{1,3}" placeholder="Whole season" value="{{ report.episode if report.episode is not none }}"></label>{% endif %}</div>
+{% for c in copies %}{% set n = loop.index0 %}<fieldset><legend>{{ 'Another copy' if not c else 'Copy %d' % loop.index if copies|length > 2 else 'Copy' }}</legend><div class="form">
+<div class="full checks">{% for m in MEDIA %}<label class="check"><input type="checkbox" name="media" value="{{ n }}:{{ m }}"{% if c and m in c.media %} checked{% endif %}> {{ m }}</label>{% endfor %}</div>
+<label>Regions <input name="regions" placeholder="US, UK" maxlength="200" value="{{ c.regions|join(', ') if c }}"></label>
+<label>How they come <select name="delivery"><option value="">Not known</option>{% for code, name in DELIVERY.items() %}<option value="{{ code }}"{% if c and c.delivery == code %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>Edition <input name="edition" placeholder="Extended Edition" maxlength="80" value="{{ c.edition or '' if c }}"></label>
+<label>Languages <input name="languages" placeholder="Elvish, French" value="{{ c.languages|join(', ') if c }}"></label>
+<label>Starts at <input name="starts" placeholder="0:58:44, 1:09:25" value="{% if c %}{% for t in c.starts %}{{ clock(t) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}"></label>
+{% if c %}<label class="check"><input type="checkbox" name="drop" value="{{ n }}"> Remove this copy</label>{% endif %}</div></fieldset>{% endfor %}
+<div class="form"><label class="check full"><input type="checkbox" name="checked" value="true"> I checked this myself: show it as verified</label><div class="full"><button>Save correction</button></div></div>
+</form></div>{% endblock %}

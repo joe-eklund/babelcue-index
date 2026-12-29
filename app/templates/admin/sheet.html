@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Changes in the sheet{% endblock %}
+{% block nav %}<a href="/admin">Admin</a>{% endblock %}
+{% block head %}<div class="wide head"><h1>Changes in the sheet</h1><p>{% if count %}{{ '{:,}'.format(count) }} {{ 'title differs' if count == 1 else 'titles differ' }} from what you last used or ignored. Nothing changes on the website until you decide.{% else %}Nothing is waiting for you.{% endif %}</p></div>{% endblock %}
+{% macro decide(ids, use, ignore, small=True) %}<form class="choice" method="post">{% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}<button class="{{ 'small' if small }}" name="what" value="use">{{ use }}</button><button class="plain{{ ' small' if small }}" name="what" value="ignore">{{ ignore }}</button></form>{% endmacro %}
+{% macro said(lines, empty) %}{% for l in lines %}<span>{{ l }}</span>{% else %}<span class="quiet">{{ empty }}</span>{% endfor %}{% endmacro %}
+{% block main %}<div class="wide section blocks">
+{% for code, heading, use, explain in (
+  ('changed', 'Changed', 'Use', 'Use takes over what the sheet says now. Ignore keeps what you show.'),
+  ('new', 'New', 'Add', 'Not on the website yet.'),
+  ('gone', 'No longer in the sheet', 'Remove', 'Remove takes out what came from the sheet. Your own reports and what you verified stay. Ignore keeps everything.')) %}
+{% set list = changes|selectattr('what', 'equalto', code)|list %}{% if list %}
+<section><h2>{{ heading }} <span class="quiet">{{ list|length }}</span></h2><p>{{ explain }}</p>
+<ul class="changes">{% for c in list %}<li>
+<div class="who"><b>{% if c.title %}<a href="/admin/title/{{ c.title.id }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</b><span class="quiet">{{ c.year or 'Year not known' }}{{ ', show' if c.kind == 'series' }}</span>
+{% if c.corrected %}<strong>You corrected this. {{ use }} would replace your correction.</strong>{% endif %}{% if c.verified %}<span>You verified this. Your answer stays.</span>{% endif %}</div>
+<div class="what">{% for d in c.parts %}<div>{% if d.name %}<b>{{ d.name }}</b>{% endif %}{% if code == 'changed' %}<div class="was"><i>Before</i>{{ said(d.old, 'Not listed') }}</div><div class="was"><i>Now</i>{{ said(d.new, 'No longer listed') }}</div>{% else %}{{ said(d.new or d.old, '') }}{% endif %}</div>{% endfor %}{% if c.more %}<span class="quiet">and {{ c.more }} more episodes</span>{% endif %}</div>
+{{ decide([c.id], use, 'Ignore') }}</li>{% endfor %}</ul>
+{% if list|length > 1 %}{{ decide(list|map(attribute='id'), use ~ ' all ' ~ list|length, 'Ignore all ' ~ list|length, False) }}{% endif %}
+</section>{% endif %}{% endfor %}
+{% if count > changes|length %}<p>These are the first {{ changes|length }}. The others follow when you have decided about them.</p>{% endif %}
+{% if not count %}<p><a href="/admin">Back to the admin page</a></p>{% endif %}
+</div>{% endblock %}

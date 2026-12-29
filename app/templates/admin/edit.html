@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% import 'parts.html' as parts with context %}
 {% block title %}{{ 'Edit ' ~ title.name if title else 'Add a title' }}{% endblock %}
 {% block nav %}<a href="/admin">Admin</a>{% endblock %}
-{% block head %}<div class="wide head"><h1>{{ title.name if title else 'Add a title' }}</h1>{% if title %}<p>{{ parts.label(verdict) }}{% if verdict.verified %} {{ parts.verified() }}{% endif %}{% if title.reports and not title.hidden %} <a href="{{ public }}">Show the page</a>{% endif %}</p>{% endif %}</div>{% endblock %}
+{% block head %}<div class="wide head"><h1>{{ title.name if title else 'Add a title' }}</h1>{% if title %}<p>{{ parts.label(verdict) }}{% if title.reports and not title.hidden %} <a href="{{ public }}">Show the page</a>{% endif %}</p>{% endif %}</div>{% endblock %}
 {% block main %}<div class="wide section blocks">
 {% if not title %}
 <form class="form" method="post">
@@ -32,11 +32,11 @@
 <label class="check full"><input type="checkbox" name="checked" value="true"> I checked this myself: show it as verified</label>
 <div class="full"><button>Save report</button></div>
 </form><p class="source">Saving again replaces your earlier report{{ ' about the same episodes' if title.kind == 'series' }}.</p></section>
-<section><h2>Reports</h2>{% if title.reports %}<div class="scroll"><table><thead><tr>{% if title.kind == 'series' %}<th scope="col">Episode</th>{% endif %}<th scope="col">Says</th><th scope="col">From</th><th scope="col">Details</th><th scope="col"><span class="hide">Remove</span></th></tr></thead><tbody>
+<section><h2>Reports</h2>{% if title.reports %}<div class="scroll"><table><thead><tr>{% if title.kind == 'series' %}<th scope="col">Episode</th>{% endif %}<th scope="col">Says</th><th scope="col">From</th><th scope="col">Details</th><th scope="col"><span class="hide">Change</span></th></tr></thead><tbody>
 {% for r in title.reports|sort(attribute='id') %}<tr>{% if title.kind == 'series' %}<td>Season {{ r.season }}{{ ', episode %d' % r.episode if r.episode is not none }}</td>{% endif %}
-<td><b>{{ ANSWERS[r.answer] }}</b></td><td>{{ {'sheet': 'The sheet', 'admin': 'You', 'verified': 'You, verified'}[r.source] }}</td>
+<td><b>{{ ANSWERS[r.answer] }}</b></td><td>{{ {'sheet': 'The sheet', 'admin': 'You', 'verified': 'You, verified'}[r.source] }}{% if r.corrected_from %}<small>Corrected by you</small>{% endif %}</td>
 <td>{% for c in r.copies %}{{ (c.media + c.regions)|join(', ') or 'Unknown copy' }}: {{ DELIVERY.get(c.delivery, 'not known')|lower }}<small>{{ (c.languages + ([c.edition] if c.edition else []))|join(', ') }} {% for t in c.starts %}{{ clock(t) }} {% endfor %}</small>{% endfor %}</td>
-<td><form method="post" action="/admin/report/{{ r.id }}/remove"><button class="plain small">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p>None yet. A title without reports is not shown to visitors.</p>{% endif %}
-<p class="source">A removed report from the sheet comes back with the next import. To keep it away for good, hide the title.</p></section>
+<td><div class="choice">{% if r.source != "verified" %}<a class="button plain small" href="/admin/report/{{ r.id }}">Correct</a>{% endif %}{% if r.corrected_from %}<form method="post" action="/admin/report/{{ r.id }}/undo"><button class="plain small">Undo correction</button></form>{% endif %}<form method="post" action="/admin/report/{{ r.id }}/remove"><button class="plain small">Remove</button></form></div></td></tr>{% endfor %}</tbody></table></div>{% else %}<p>None yet. A title without reports is not shown to visitors.</p>{% endif %}
+<p class="source">A correction keeps the sheet as its source. If the sheet changes later, you decide whether to use that.</p></section>
 {% endif %}
 </div>{% endblock %}
