@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-_ARTICLE_LAST = re.compile(r"^(.*), (The|A|An|Das|Der|Die|Le|La|Les|L'|El|Il)$", re.IGNORECASE)
+_ARTICLE_LAST = re.compile(r"^(.*), ?(The|A|An|Das|Der|Die|Le|La|Les|L'|El|Il)$", re.IGNORECASE)
 _ARTICLE_INSIDE = re.compile(r"^([^:]*), (The|A|An)(: .*)$")  # Hobbit, The: An Unexpected Journey
 # Also takes typing slips such as "(2010" and "(1986+".
 _YEAR = re.compile(r"\s*[(\[]((?:19|20)\d\d)[^)\]]{0,2}[)\]]?\s*")

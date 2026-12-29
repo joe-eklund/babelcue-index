@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     allow_search_engines: bool = False
     sheet_id: str = "1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk"
 
+    # Looks up IMDb and TMDB numbers at Wikidata, which likes to know who is asking.
+    find_numbers: bool = False
+    wikidata_user_agent: str = "title-matcher/1.0"
+
     # Requests per IP address.
     pages_per_minute: int = Field(120, ge=1)
     api_per_hour: int = Field(30, ge=1)  # downloads of the whole list

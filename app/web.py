@@ -102,6 +102,11 @@ def api_page(request: Request, s: Db):
     return page(request, "api.html", size=len(export.current(s).packed), DELIVERIES=view.DELIVERY)
 
 
+@router.get("/api/try")
+def try_api(request: Request):
+    return page(request, "api-try.html")
+
+
 @router.get("/privacy")
 def privacy(request: Request):
     return page(request, "privacy.html")

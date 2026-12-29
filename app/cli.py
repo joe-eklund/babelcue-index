@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from app import auth, db, sheet, store
+from app import auth, db, numbers, sheet, store
 from app.config import get_settings
 
 
@@ -31,6 +31,10 @@ def import_sheet(args) -> None:
           f"{counts['not_needed']} not needed. Left out {len(result.skipped)} rows.")
 
 
+def find_numbers(_args) -> None:
+    print(f"Looked up {numbers.run_once()} titles. The admin page lists those that are not clear.")
+
+
 def backup_done(_args) -> None:
     with db.session() as s:
         store.log(s, store.BACKUP)
@@ -46,6 +50,8 @@ def main() -> None:
     command.add_argument("--file", type=Path, help="an .xlsx file instead of a download")
     command.add_argument("--show-skipped", action="store_true", help="list the rows left out")
     command.set_defaults(run=import_sheet)
+    command = commands.add_parser("find-numbers", help="look up IMDb and TMDB numbers now")
+    command.set_defaults(run=find_numbers)
     command = commands.add_parser("backup-done", help="note that a backup was saved (used by backup.sh)")
     command.set_defaults(run=backup_done)
     args = parser.parse_args()

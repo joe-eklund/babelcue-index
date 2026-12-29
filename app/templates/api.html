@@ -5,14 +5,16 @@
 {% set root = settings().origin ~ '/api/v1' %}
 {% block main %}
 <div class="wide section"><div class="prose">
-<p>There are three addresses. All of them answer <code>GET</code> requests with JSON.</p>
+<p>There are three addresses. All of them answer <code>GET</code> requests with JSON. <a href="/api/try">Try them in your browser</a>, or load <a href="/api/v1/openapi.json">openapi.json</a> into a tool such as Postman.</p>
 
 <h2>Look up a title</h2>
 <pre tabindex="0"><code>{{ root }}/search?q=dune&amp;year=2021</code></pre>
-<p>The best matches come first, 50 on a page. Small typing slips are fine, so check the name and year of what you get. Everything here is optional:</p>
+<p>The best matches come first, 50 on a page. Small typing slips are fine, so check the name and year of what you get, or use a number from IMDb or TMDB. Not every title has them. Everything here is optional:</p>
 <table class="fields"><tbody>
 <tr><th scope="row"><code>q</code></th><td>The name, or part of it</td></tr>
 <tr><th scope="row"><code>year</code></th><td>The year of a movie. Most shows are listed without one.</td></tr>
+<tr><th scope="row"><code>imdb</code></th><td>The number at IMDb, such as <code>tt1160419</code></td></tr>
+<tr><th scope="row"><code>tmdb</code></th><td>The number at TMDB. Movies and shows are numbered separately, so set <code>kind</code> too.</td></tr>
 <tr><th scope="row"><code>kind</code></th><td><code>movie</code> or <code>series</code></td></tr>
 <tr><th scope="row"><code>status</code></th><td><code>needed</code>, <code>optional</code>, <code>not_needed</code> or <code>disagree</code>. Repeat it to allow several.</td></tr>
 <tr><th scope="row"><code>subtitles</code></th><td>{% for code in DELIVERIES %}<code>{{ code }}</code>{{ ', ' if loop.revindex > 2 else ' or ' if loop.revindex == 2 }}{% endfor %}. Repeat it to allow several.</td></tr>
@@ -36,6 +38,8 @@
   "kind": "movie",
   "name": "2 Guns",
   "year": 2013,
+  "imdb": "tt1272878",
+  "tmdb": 136400,
   "verdict": "single",
   "leaning": "needed",
   "reports": 1,
@@ -47,6 +51,7 @@
 }</code></pre>
 <p>What is not known, or does not apply, is left out.</p>
 <table class="fields"><tbody>
+<tr><th scope="row"><code>imdb</code>, <code>tmdb</code></th><td>Its numbers there, from <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a></td></tr>
 <tr><th scope="row"><code>also</code></th><td>Other names for it, in lower case and without punctuation</td></tr>
 <tr><th scope="row"><code>verdict</code></th><td>The label on the website: <code>needed</code>, <code>optional</code> or <code>not_needed</code>, the same with <code>probably_</code> in front, <code>single</code> for one unconfirmed report, or <code>disagree</code></td></tr>
 <tr><th scope="row"><code>leaning</code></th><td>What most reports say: <code>needed</code>, <code>optional</code> or <code>not_needed</code>. Left out if they disagree.</td></tr>

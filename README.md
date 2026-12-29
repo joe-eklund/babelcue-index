@@ -34,9 +34,15 @@ It does not host or share subtitle files. It only has facts about movies and sho
 
 See [deploy/README.md](deploy/README.md).
 
+## IMDb and TMDB numbers
+
+With `FIND_NUMBERS=true`, the website asks Wikidata for them in the background, 50 titles at a time.
+`python -m app.cli find-numbers` does it at once. Only a clear match is saved; the admin page lists the rest.
+
 ## License
 
-The code is under the [AGPL-3.0](LICENSE). Some icons come from [Lucide](https://lucide.dev) (ISC license).
+The code is under the [AGPL-3.0](LICENSE). `app/static/swagger/` is
+[Swagger UI](https://github.com/swagger-api/swagger-ui) (Apache-2.0). Some icons come from [Lucide](https://lucide.dev) (ISC license).
 The fonts have their licenses next to them in `app/static/`.
 
 ## Tests

@@ -19,6 +19,7 @@ PORT = 8100 + int(WORKER[2:])
 os.environ["DATABASE_URL"] = SERVER.rsplit("/", 1)[0] + f"/{NAME}"
 os.environ["SITE_URL"] = f"http://localhost:{PORT}"
 os.environ["PAGES_PER_MINUTE"] = "100000"
+os.environ["FIND_NUMBERS"] = "false"
 
 from app import db, sheet  # noqa: E402
 from app.main import create_app  # noqa: E402

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Try the API: Babelcue Index{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/swagger/swagger-ui.css">{% endblock %}
+{% block head %}<div class="wide head"><h1>Try the API</h1><p>Open an address, fill in what you like and choose Execute. <a href="/api">What the fields mean</a></p></div>{% endblock %}
+{% block main %}
+<div class="wide try"><div id="try"><noscript>This page needs JavaScript. <a href="/api">The guide</a> works without it.</noscript></div></div>
+<script src="/static/swagger/swagger-ui-bundle.js"></script>
+<script src="/static/swagger/start.js"></script>
+{% endblock %}

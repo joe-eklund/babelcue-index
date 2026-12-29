@@ -4,6 +4,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import Event, Thread
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from app import admin, api, db, web
+from app import admin, api, db, numbers, web
 from app.config import get_settings
 from app.limits import Limit, caller
 
@@ -25,7 +26,11 @@ MESSAGES = {404: "There is no page here.", 429: "Too many requests. Please wait 
 async def lifespan(app: FastAPI):
     db.wait_for_db()
     db.migrate()
+    stop = Event()
+    if get_settings().find_numbers:
+        Thread(target=numbers.run, args=(stop,), daemon=True).start()
     yield
+    stop.set()
 
 
 def create_app() -> FastAPI:
@@ -51,7 +56,9 @@ def create_app() -> FastAPI:
             response = PlainTextResponse("This request came from another website.", 403)
         else:
             response = await call_next(request)
-        response.headers["Content-Security-Policy"] = CSP
+        # Swagger UI has its icons inside its style sheet.
+        response.headers["Content-Security-Policy"] = (
+            CSP.replace("img-src 'self'", "img-src 'self' data:") if path == "/api/try" else CSP)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         if path.startswith("/api/"):  # other websites may use it too

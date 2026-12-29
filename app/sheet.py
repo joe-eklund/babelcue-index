@@ -225,16 +225,21 @@ def download(sheet_link: str) -> bytes:
 def remove(s: Session) -> int:
     """Take out everything that came from the sheet, and titles nothing is left about."""
     count = s.execute(delete(Report).where(Report.source == "sheet")).rowcount
-    # A corrected or hidden title stays, so the next import finds the correction.
-    s.execute(delete(Title).where(
-        ~select(Report.id).where(Report.title_id == Title.id).exists(),
-        ~select(Alias.id).where(Alias.title_id == Title.id).exists(), ~Title.hidden))
+    _tidy(s)
     store.changed(s)
     return count
 
 
+def _tidy(s: Session) -> None:
+    # A corrected or hidden title stays, so the next import finds the correction.
+    s.execute(delete(Title).where(
+        ~select(Report.id).where(Report.title_id == Title.id).exists(),
+        ~select(Alias.id).where(Alias.title_id == Title.id).exists(), ~Title.hidden,
+        Title.numbers_from.is_distinct_from("admin")))
+
+
 def save(s: Session, result: Result) -> Counter:
-    remove(s)
+    s.execute(delete(Report).where(Report.source == "sheet"))
     s.expire_all()
     for e in result.entries:
         title = store.find_or_add(s, e.kind, e.name, e.year)
@@ -242,6 +247,9 @@ def save(s: Session, result: Result) -> Counter:
             store.add_alias(s, title, name)
         s.add(Report(title_id=title.id, season=e.season, episode=e.episode, source="sheet",
                      answer=e.answer, copies=[Copy(**vars(c)) for c in e.copies]))
+    s.flush()
+    _tidy(s)  # only now, so that a title still in the sheet keeps its id and its numbers
+    store.changed(s)
     counts = Counter(e.answer for e in result.entries)
     store.log(s, f"Imported the community sheet: {len(result.entries)} reports, "
                  f"{len(result.skipped)} rows left out")

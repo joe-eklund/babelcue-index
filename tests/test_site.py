@@ -2,6 +2,7 @@ import os
 import re
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from sqlalchemy import func, select
@@ -76,6 +77,22 @@ def test_lookup(client, data):
     everything = client.get("/api/v1/titles.json").json()["titles"]
     assert one == found["titles"][0] == next(t for t in everything if t["name"] == "The Abyss")
     assert {c["subtitles"] for c in one["copies"]} == {"burned_in", "separate"}
+
+
+def test_try_page(site, data, browser):
+    schema = httpx.get(site + "/api/v1/openapi.json").json()
+    assert set(schema["paths"]) == {"/api/v1/search", "/api/v1/titles/{title_id}", "/api/v1/titles.json"}
+    page = browser.new_page()
+    seen, problems = [], []
+    page.on("request", lambda r: seen.append(r.url))
+    page.on("console", lambda m: problems.append(m.text) if m.type in ("error", "warning") else None)
+    page.goto(site + "/api/try")
+    page.get_by_text("Look up titles").click()
+    page.get_by_placeholder("q", exact=True).fill("abyss")
+    page.get_by_role("button", name="Execute").click()
+    page.get_by_text('"name": "The Abyss"').first.wait_for()
+    assert not problems and all(u.startswith((site, "data:")) for u in seen)
+    page.close()
 
 
 def test_lookup_mistakes(client, data):
@@ -214,7 +231,7 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
         seen, problems = [], []
         page.on("request", lambda r, seen=seen: seen.append(r.url))
         page.on("console", lambda m, p=problems: p.append(m.text) if m.type in ("error", "warning") else None)
-        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", "/api", *titles]:
+        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", "/api", "/api/try", *titles]:
             page.goto(site + address)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)

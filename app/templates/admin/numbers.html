@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% block title %}IMDb and TMDB numbers{% endblock %}
+{% block nav %}<a href="/admin">Admin</a>{% endblock %}
+{% block head %}<div class="wide head"><h1>IMDb and TMDB numbers</h1><p>{{ '{:,}'.format(count) }} {{ 'title needs' if count == 1 else 'titles need' }} your help. {{ '{:,}'.format(have) }} have their numbers{% if waiting %}, and {{ '{:,}'.format(waiting) }} have not been looked up yet{% endif %}.</p></div>{% endblock %}
+{% block main %}<div class="wide section">
+{% for t in titles %}<section class="numbers" id="t{{ t.id }}">
+<h2><a href="/admin/title/{{ t.id }}">{{ t.name }}</a> <span>{{ t.year or 'No year' }}, {{ 'movie' if t.kind == 'movie' else 'TV show' }}</span></h2>
+{% if t.numbers_found %}<ul>{% for m in t.numbers_found %}<li><span><b>{{ m.name }}</b> {{ m.year or 'year not known' }}</span> {{ parts.numbers(t.kind, m.imdb, m.tmdb) }}
+{% set same = taken.get((t.kind, m.tmdb)) %}{% if same %}<span class="quiet">Already listed as <a href="/admin/title/{{ same.id }}">{{ same.name }}{{ " (%d)" % same.year if same.year }}</a>. If it is the same, <a href="/admin/title/{{ t.id }}">give this one the same name and year</a>, and the two become one.</span>{% else %}<form method="post" action="/admin/title/{{ t.id }}/numbers"><input type="hidden" name="back" value="{{ number }}"><button class="plain small" name="text" value="{{ m.imdb or '' }} {{ m.tmdb or '' }}">Use this<span class="hide">: {{ m.name }}, {{ m.year }}</span></button></form>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>Wikidata has nothing under this name.</p>{% endif %}
+<form class="actions" method="post" action="/admin/title/{{ t.id }}/numbers"><input type="hidden" name="back" value="{{ number }}"><input name="text" aria-label="Link or number for {{ t.name }}" placeholder="Link to IMDb or TMDB"><button class="small">Save</button><button class="plain small" name="none" value="true">It has none</button></form>
+</section>{% else %}<p>Nothing to do here.</p>{% endfor %}
+{% if pages > 1 %}<nav class="pages" aria-label="Pages">{% if number > 1 %}<a class="button plain" href="?page={{ number - 1 }}">Previous</a>{% endif %}<span>Page {{ number }} of {{ pages }}</span>{% if number < pages %}<a class="button plain" href="?page={{ number + 1 }}">Next</a>{% endif %}</nav>{% endif %}
+</div>{% endblock %}

@@ -4,12 +4,12 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
-from app import auth, sheet, store, view
+from app import auth, numbers, sheet, store, view
 from app.config import get_settings
 from app.models import AdminLog, Change, Copy, Passkey, Report, Title
 from app.verdict import ANSWERS
@@ -95,6 +95,52 @@ def sign_out(request: Request, s: Db, everywhere: Annotated[bool, Form()] = Fals
     return _back("/")
 
 
+# Looked up without a clear result, so the admin has to say.
+UNCLEAR = (Title.numbers_from.is_(None), Title.numbers_checked_at.is_not(None), ~Title.hidden,
+           Title.reports.any())
+
+
+@private.get("/numbers")
+def numbers_list(request: Request, s: Db, number: Annotated[int, Query(alias="page", ge=1, le=10_000)] = 1):
+    def count(*which) -> int:
+        return s.scalar(select(func.count()).select_from(Title).where(*which))
+
+    unclear = count(*UNCLEAR)
+    # Those with something to choose from come first: they are quick.
+    titles = s.scalars(select(Title).where(*UNCLEAR).order_by(
+        func.jsonb_array_length(Title.numbers_found) == 0, Title.key, Title.id)
+        .limit(view.PAGE).offset((number - 1) * view.PAGE)).all()
+    offered = {m["tmdb"] for t in titles for m in t.numbers_found or []}
+    taken = {(t.kind, t.tmdb): t for t in s.scalars(select(Title).where(Title.tmdb.in_(offered)))}
+    return page(
+        request, "admin/numbers.html", count=unclear, number=number, pages=-(-unclear // view.PAGE),
+        have=count(or_(Title.imdb.is_not(None), Title.tmdb.is_not(None))),
+        waiting=count(Title.numbers_from.is_(None), Title.numbers_checked_at.is_(None), ~Title.hidden,
+                      Title.reports.any()),
+        titles=titles, taken=taken)
+
+
+@private.post("/title/{title_id}/numbers")
+def set_numbers(s: Db, title_id: int, text: Annotated[str, Form(max_length=500)] = "",
+                none: Annotated[bool, Form()] = False, again: Annotated[bool, Form()] = False,
+                back: Annotated[int | None, Form()] = None):
+    title = _title(s, title_id)
+    title.imdb = title.tmdb = None
+    if not none and not again:
+        try:
+            title.imdb, title.tmdb = numbers.parse(text, title.kind)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    title.numbers_from = None if again else "admin"
+    title.numbers_found = title.numbers_checked_at = None
+    said = ("will be looked up again" if again else "it has none" if none
+            else " and ".join(str(n) for n in (title.imdb, title.tmdb) if n))
+    store.log(s, f"Numbers for {_label(title)}: {said}")
+    store.changed(s)
+    s.commit()
+    return _back(f"/admin/numbers?page={back}" if back else f"/admin/title/{title.id}")
+
+
 @private.get("")
 def overview(request: Request, s: Db):
     sources = dict(s.execute(select(Report.source, func.count()).group_by(Report.source)).all())
@@ -105,6 +151,7 @@ def overview(request: Request, s: Db):
         change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
         log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
                       .order_by(AdminLog.id.desc()).limit(30)).all(),
+        unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
 
 

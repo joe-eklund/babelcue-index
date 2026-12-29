@@ -18,7 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -30,6 +30,7 @@ class Title(Base):
     __tablename__ = "title"
     __table_args__ = (
         CheckConstraint("kind IN ('movie', 'series')", name="title_kind"),
+        CheckConstraint("numbers_from IN ('wikidata', 'admin')", name="title_numbers_from"),
         # A name without a year counts as one title too.
         UniqueConstraint("kind", "key", "year", name="title_once", postgresql_nulls_not_distinct=True),
         Index("ix_title_key_trgm", "key", postgresql_using="gin",
@@ -42,6 +43,12 @@ class Title(Base):
     key: Mapped[str]  # the name in a form that ignores capitals, accents and punctuation
     hidden: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # See app/numbers.py. From the admin and both empty: it has none.
+    imdb: Mapped[str | None]
+    tmdb: Mapped[int | None]
+    numbers_from: Mapped[str | None]
+    numbers_checked_at: Mapped[datetime | None]
+    numbers_found: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))  # not clear enough
     reports: Mapped[list[Report]] = relationship(
         back_populates="title", cascade="all, delete-orphan", passive_deletes=True)
 

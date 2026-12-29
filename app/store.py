@@ -59,12 +59,17 @@ def correct(s: Session, title: Title, name: str, year: int | None) -> Title:
     if other:
         for table in (Report, Alias):
             s.execute(update(table).where(table.title_id == title.id).values(title_id=other.id))
+        if title.numbers_from and not other.numbers_from:
+            other.imdb, other.tmdb, other.numbers_from = title.imdb, title.tmdb, title.numbers_from
         s.expire(title)
         s.delete(title)
         s.flush()
         title = other
     else:
         title.name, title.key, title.year = name, new_key, year
+        if title.numbers_from != "admin":  # they were found under the old name
+            title.imdb = title.tmdb = title.numbers_from = title.numbers_found = None
+            title.numbers_checked_at = None
     s.execute(insert(Alias).values(kind=old[0], key=old[1], year=old[2], title_id=title.id)
               .on_conflict_do_update(constraint="alias_once", set_={"title_id": title.id}))
     s.flush()

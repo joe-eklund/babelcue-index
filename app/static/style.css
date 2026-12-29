@@ -148,6 +148,17 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 .season form { margin-bottom: 12px; }
 td form { margin: 0 !important; }
 
+.numbers { padding: 20px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 20px; }
+.numbers h2 { font-size: 20px; }
+.numbers h2 span { font-size: 16px; font-weight: 400; color: var(--quiet); }
+.numbers ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.numbers li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 4px 0; }
+.numbers li > span:first-child { flex: 0 1 340px; }
+.actions input { flex: 0 1 340px; min-width: 0; }
+.try { padding-top: 24px; padding-bottom: 40px; }
+/* The page has its own heading, and there is one server and one group. */
+.try .information-container, .try .scheme-container, .try .opblock-tag { display: none; }
+
 /* Forms */
 input, select { min-height: 48px; padding: 0 12px; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--rule); border-radius: 4px; max-width: 100%; }
 ::placeholder { color: var(--quiet); opacity: 1; }

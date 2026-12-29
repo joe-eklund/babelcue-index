@@ -17,6 +17,8 @@
 <label class="check"><input type="checkbox" name="hidden" value="true"{% if title.hidden %} checked{% endif %}> Hide this title</label>
 <div class="full"><button>Save</button></div>
 </form><p class="source">If another title already has this name and year, the two become one.</p></section>
+<section><h2>IMDb and TMDB</h2><p>{% if title.imdb or title.tmdb %}{{ parts.numbers(title.kind, title.imdb, title.tmdb) }} {{ 'You chose this.' if title.numbers_from == 'admin' else 'Found at Wikidata.' }}{% elif title.numbers_from == 'admin' %}You said that it has none.{% elif title.numbers_checked_at %}Wikidata has no clear match.{% else %}Not looked up yet.{% endif %}</p>
+<form class="actions" method="post" action="/admin/title/{{ title.id }}/numbers"><input name="text" aria-label="Link or number" placeholder="Link to IMDb or TMDB" value="{{ [title.imdb, title.tmdb]|select|join(' ') }}"><button>Save</button><button class="plain" name="none" value="true">It has none</button><button class="plain" name="again" value="true">Look it up again</button></form></section>
 <section><h2>Add your report</h2><form class="form" method="post" action="/admin/title/{{ title.id }}/report">
 <label>Forced subtitles are <select name="answer">{% for code, name in ANSWERS.items() %}<option value="{{ code }}">{{ name|lower }}</option>{% endfor %}</select></label>
 {% if title.kind == 'series' %}<label>Season <input name="season" required inputmode="numeric" pattern="\d{1,4}"></label>

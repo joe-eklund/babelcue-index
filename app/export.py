@@ -51,7 +51,7 @@ def _about(reports: list[Report]) -> dict:
 
 def entry(title: Title, others: list[str]) -> dict:
     facts = {"id": title.id, "kind": title.kind, "name": title.name, "year": title.year,
-             "also": others}
+             "imdb": title.imdb, "tmdb": title.tmdb, "also": others}
     facts = {k: v for k, v in facts.items() if v is not None and v != []}
     if title.kind == "movie":
         return facts | _about(title.reports)

@@ -1,5 +1,6 @@
 """What pages and the download show about titles."""
 
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from threading import Lock
@@ -44,6 +45,8 @@ class Facts:
     verified: bool
     deliveries: frozenset[str]
     year: int | None
+    imdb: str | None
+    tmdb: int | None
 
 
 @dataclass(frozen=True)
@@ -53,10 +56,14 @@ class Filters:
     delivery: tuple[str, ...] = ()
     verified: bool = False
     year: int | None = None
+    imdb: str | None = None
+    tmdb: int | None = None
 
     def allow(self, f: Facts, but: str = "") -> bool:
         """Whether a title fits. `but` names one filter to leave out."""
         return ((self.year is None or f.year == self.year)
+                and (self.imdb is None or f.imdb == self.imdb)
+                and (self.tmdb is None or f.tmdb == self.tmdb)
                 and (but == "kind" or not self.kind or f.kind == self.kind)
                 and (but == "status" or not self.status or f.status in self.status)
                 and (but == "delivery" or not self.delivery or not f.deliveries.isdisjoint(self.delivery))
@@ -167,12 +174,15 @@ def facts(s: Session) -> dict[int, Facts]:
                 verdict = verdict_of(title)
                 copies = [c for r in title.reports for c in r.copies]
                 found[title.id] = Facts(title.kind, verdict.leaning or "disagree", verdict.verified,
-                                        frozenset(deliveries_of(copies)), title.year)
+                                        frozenset(deliveries_of(copies)), title.year,
+                                        title.imdb, title.tmdb)
             _facts = number, found
         return _facts[1]
 
 
 def search(s: Session, words: str = "", filters: Filters = Filters(), page: int = 1) -> Found:  # noqa: B008
+    if re.fullmatch(r"\s*tt\d{7,9}\s*", words):
+        words, filters = "", replace(filters, imdb=words.strip())
     wanted = key(words)
     query = select(Title.id)
     if wanted:
