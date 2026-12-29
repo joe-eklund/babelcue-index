@@ -143,7 +143,7 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 .prose h3 { margin-top: 10px; font-size: 20px; }
 .meanings { margin: 0; border-top: 1px solid var(--line); }
 .meanings > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.meanings dt { flex: 0 0 212px; }
+.meanings dt { flex: 0 0 236px; }
 .meanings .each { display: grid; justify-items: start; gap: 8px; }
 .meanings dd { flex: 1 1 260px; margin: 0; }
 .kinds { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
