@@ -21,7 +21,9 @@ def test_episode_lists():
     assert sheet.numbers("1-3, 5 & 8") == [1, 2, 3, 5, 8]
     assert sheet.numbers("4.0") == [4]
     assert sheet.numbers("1-8 (all)") == list(range(1, 9))
-    assert sheet.numbers("Various, too many") is None
+    assert sheet.numbers("Eps. 2 to 4 and 7") == [2, 3, 4, 7] and sheet.numbers("1 2") == [1, 2]
+    for text in ("Various, too many", "", "3-", "-3", "1,,2", "2,", "1-2-", "1234", "All 6.", "1" + " " * 50_000 + "x"):
+        assert sheet.numbers(text) is None
 
 
 def test_verdicts():

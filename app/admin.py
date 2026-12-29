@@ -3,6 +3,7 @@
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Body, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
@@ -85,6 +86,9 @@ def finish_setup(s: Db, token: Annotated[str, Body()], credential: Annotated[dic
 
 
 def _back(to: str) -> RedirectResponse:
+    parts = urlsplit(to.replace("\\", "/"))
+    if parts.scheme or parts.netloc:  # only ever to a page of this website
+        raise HTTPException(400)
     return RedirectResponse(to, 303)
 
 

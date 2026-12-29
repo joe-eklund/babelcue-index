@@ -182,8 +182,9 @@ def facts(s: Session) -> dict[int, Facts]:
 
 
 def search(s: Session, words: str = "", filters: Filters = Filters(), page: int = 1) -> Found:  # noqa: B008
-    if re.fullmatch(r"\s*tt\d{7,9}\s*", words):
-        words, filters = "", replace(filters, imdb=words.strip())
+    words = words.strip()
+    if re.fullmatch(r"tt\d{7,9}", words):
+        words, filters = "", replace(filters, imdb=words)
     wanted = key(words)
     query = select(Title.id)
     if wanted:
