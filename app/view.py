@@ -11,12 +11,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import sheet
 from app.config import get_settings
-from app.models import Alias, Change, Copy, News, Report, SheetRow, Title
+from app.models import Alias, Change, Copy, News, Report, SheetRow, Title, way
 from app.names import key
 from app.verdict import ANSWERS, NONE, Verdict, decide
 
-DELIVERY = {"separate": "Separate track", "forced": "Within a full track",
-            "burned_in": "Burned into the picture", "missing": "Missing"}
+DELIVERY = {"track": "Subtitle track", "burned_in": "Burned into the picture", "missing": "Missing"}
 STATUS = ANSWERS | {"disagree": "People disagree"}
 PAGE = 50
 
@@ -119,8 +118,14 @@ def verdict_of(title: Title) -> Verdict:
 
 
 def deliveries_of(copies: list[Copy]) -> list[str]:
-    known = {c.delivery for c in copies}
+    known = {c.way for c in copies}
     return [d for d in DELIVERY if d in known]
+
+
+def distinct(copies: list[Copy]) -> list[Copy]:
+    """Without those that look the same as another one."""
+    return list({(*map(tuple, (c.media, c.regions, c.languages, c.starts)), c.way, c.edition): c
+                 for c in reversed(copies)}.values())[::-1]
 
 
 def languages_of(copies: list[Copy]) -> list[str]:
@@ -283,7 +288,7 @@ def _in_words(parts: list[dict]) -> list[str]:
     for p in parts:
         for c in p["copies"] or [{}]:
             facts = [" ".join([*c.get("regions", []), *c.get("media", [])]), c.get("edition"),
-                     DELIVERY.get(c.get("delivery")), ", ".join(c.get("languages", [])),
+                     DELIVERY.get(way(c.get("delivery"))), ", ".join(c.get("languages", [])),
                      " ".join(clock(t) for t in c.get("starts", []))]
             lines.append(f"{ANSWERS[p['answer']]}: {'; '.join(filter(None, facts)) or 'no details'}")
     return lines

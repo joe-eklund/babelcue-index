@@ -428,6 +428,9 @@ def correct_report(
             raise HTTPException(422, "There is already a report about that episode. Correct that one.")
     copies = []
     for n, how in enumerate(delivery):
+        # The form has no choice between the kinds of track, so what the sheet said about it stays.
+        if n < len(report.copies) and report.copies[n].way == how:
+            how = report.copies[n].delivery
         times = sheet.seconds(starts[n])
         if starts[n].strip() and not times:
             raise HTTPException(422, "Please enter times such as 0:58:44.")

@@ -33,7 +33,7 @@
 <tbody>
 {% for c in list %}
 <tr><td><b>{{ (c.media or ['Unknown copy'])|join(' and ') }}{{ ', ' ~ c.regions|join(' and ') if c.regions }}</b>{% if c.edition %}<small>{{ c.edition }}</small>{% endif %}</td>
-<td>{% if c.delivery %}{{ delivery(c.delivery) }}{% else %}Not known{% endif %}{% if c.languages %}<small>{{ listing(c.languages) }}</small>{% endif %}</td>
+<td>{% if c.way %}{{ delivery(c.way) }}{% else %}Not known{% endif %}{% if c.languages %}<small>{{ listing(c.languages) }}</small>{% endif %}</td>
 <td>{% for t in c.starts %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td></tr>
 {% endfor %}
 </tbody></table></div>

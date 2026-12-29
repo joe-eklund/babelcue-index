@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
 from app.models import Alias, Change, Copy, Report, Title
-from app.view import about, languages_of
+from app.view import about, distinct, languages_of
 
 FORMAT = 1
 
@@ -34,13 +34,13 @@ _file: File | None = None
 
 def _copy(copy: Copy) -> dict:
     facts = {"media": copy.media, "regions": copy.regions, "edition": copy.edition,
-             "subtitles": copy.delivery, "languages": copy.languages, "starts": copy.starts}
+             "subtitles": copy.way, "languages": copy.languages, "starts": copy.starts}
     return {k: v for k, v in facts.items() if v}
 
 
 def _about(reports: list[Report]) -> dict:
     verdict = about(reports)
-    copies = [c for r in reports for c in r.copies]
+    copies = distinct([c for r in reports for c in r.copies])
     facts = {
         "verdict": verdict.code, "leaning": verdict.leaning, "reports": verdict.reports,
         "verified": verdict.verified, "languages": languages_of(copies),

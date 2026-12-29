@@ -90,8 +90,8 @@ def title(request: Request, s: Db, name: str):
         raise HTTPException(404)
     if request.url.path != path_of(title):
         return RedirectResponse(path_of(title), 301)
-    copies = [c for r in title.reports for c in r.copies]
-    known = [c.delivery for c in copies if c.delivery]
+    copies = view.distinct([c for r in title.reports for c in r.copies])
+    known = [c.way for c in copies if c.way]
     return page(
         request, "title.html", title=title, verdict=view.verdict_of(title), copies=copies,
         languages=view.languages_of(copies), starts=sorted({t for c in copies for t in c.starts}),

@@ -45,7 +45,7 @@ def test_download(client, data):
         "reports": 1, "languages": ["Russian"], "starts": [190, 3600, 4345], "copies": abyss["copies"]}
     first, second = abyss["copies"]
     assert (first["media"], first["regions"], first["subtitles"]) == (["Blu-ray"], ["US"], "burned_in")
-    assert (second["edition"], second["subtitles"]) == ("Extended Cut", "separate")
+    assert (second["edition"], second["subtitles"]) == ("Extended Cut", "track")
     assert titles["Bastille Day", 2016]["also"] == ["the take"]
     assert [(p["season"], p.get("episode")) for p in titles["Angel", 1999]["parts"]] == [(3, 7), (3, 12)]
 
@@ -66,7 +66,7 @@ def test_lookup(client, data):
 
     assert names("q=dune&year=2021") == ["Dune"] and names("q=dune&year=1984") == []
     assert names("subtitles=burned_in&kind=movie") == ["The Abyss"] == names("q=abyss&status=needed")
-    assert set(names("subtitles=burned_in&subtitles=separate&status=needed")) >= {"The Abyss", "The 100"}
+    assert set(names("subtitles=burned_in&subtitles=track&status=needed")) >= {"The Abyss", "The 100"}
     assert names("verified=true") == []
     reply = client.get("/api/v1/search?q=abyss")
     assert reply.headers["access-control-allow-origin"] == "*"
@@ -76,7 +76,7 @@ def test_lookup(client, data):
     # A lookup and the download say the same.
     everything = client.get("/api/v1/titles.json").json()["titles"]
     assert one == found["titles"][0] == next(t for t in everything if t["name"] == "The Abyss")
-    assert {c["subtitles"] for c in one["copies"]} == {"burned_in", "separate"}
+    assert {c["subtitles"] for c in one["copies"]} == {"burned_in", "track"}
 
 
 def test_try_page(site, data, browser):
@@ -289,8 +289,8 @@ def test_privacy(client):
 def test_filter_links(client, data):
     text = client.get("/search?q=a&status=needed&delivery=burned_in&status=made-up").text
     assert "The Abyss" in text and "12 Angry Men" not in text
-    assert 'aria-label="Burned into the picture"' in text and 'aria-label="Separate track"' in text
-    assert 'href="/search?q=a&amp;status=needed&amp;delivery=burned_in&amp;delivery=separate"' in text
+    assert 'aria-label="Burned into the picture"' in text and 'aria-label="Subtitle track"' in text
+    assert 'href="/search?q=a&amp;status=needed&amp;delivery=burned_in&amp;delivery=track"' in text
     assert 'href="/search?q=a&amp;delivery=burned_in"' in text  # switches "needed" off
     assert "Clear filters" in text and "made-up" not in text
     assert "Nothing fits" in client.get("/search?verified=yes").text

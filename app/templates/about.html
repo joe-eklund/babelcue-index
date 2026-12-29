@@ -32,8 +32,7 @@
 <h2 id="subtitles">How a copy has the subtitles</h2>
 <ul class="kinds">
 {% for code, text in (
-  ('separate', 'A track with only the lines you need. Choose it, unless your player already does.'),
-  ('forced', 'There is no track of its own. The lines you need are marked as forced inside the track with all subtitles. Some players show only those when subtitles are off. Others don’t, and copying a disc can lose the marks.'),
+  ('track', 'You may have to turn it on. On some discs, it is not a track of its own: the lines you need are marked inside the track with all subtitles.'),
   ('burned_in', 'You always see them and have nothing to turn on. The label can still say “Needed”, because the movie needs them.'),
   ('missing', 'This copy does not have them.')) %}<li>{{ icon(code) }}<div><b>{{ DELIVERY[code] }}</b><p>{{ text }}</p></div></li>
 {% endfor %}</ul>

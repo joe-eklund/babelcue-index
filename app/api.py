@@ -18,7 +18,7 @@ from app.web import Db
 router = APIRouter(prefix="/api/v1", generate_unique_id_function=lambda route: (
     "get" + re.sub(r"\W", "_", route.path_format)))
 Answer = Literal["needed", "optional", "not_needed"]
-Subtitles = Literal["separate", "forced", "burned_in", "missing"]
+Subtitles = Literal["track", "burned_in", "missing"]
 
 
 # What the answers look like. app/export.py fills them; what is not known is left out.
@@ -106,7 +106,7 @@ def search(
     kind: Literal["movie", "series"] | None = None,
     status: Annotated[list[Literal["needed", "optional", "not_needed", "disagree"]], Query()] = [],  # noqa: B006
     subtitles: Annotated[list[Subtitles], Query(description=(
-        "How a copy has them. `forced` is for lines marked as forced within the full track."))] = [],  # noqa: B006
+        "How a copy has them: as a subtitle track, as part of the picture, or not at all."))] = [],  # noqa: B006
     verified: Annotated[bool, Query(description="Only what has been verified")] = False,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ):
