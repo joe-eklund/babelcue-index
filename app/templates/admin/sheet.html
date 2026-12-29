@@ -14,7 +14,7 @@
 <ul class="changes">{% for c in list %}<li>
 <div class="who"><b>{% if c.title %}<a href="/admin/title/{{ c.title.id }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</b><span class="quiet">{{ c.year or 'Year not known' }}{{ ', show' if c.kind == 'series' }}</span>
 {% if c.corrected %}<strong>You corrected this. {{ use }} would replace your correction.</strong>{% endif %}{% if c.verified %}<span>You verified this. Your answer stays.</span>{% endif %}</div>
-<div class="what">{% for d in c.parts %}<div>{% if d.name %}<b>{{ d.name }}</b>{% endif %}{% if code == 'changed' %}<div class="was"><i>Before</i>{{ said(d.old, 'Not listed') }}</div><div class="was"><i>Now</i>{{ said(d.new, 'No longer listed') }}</div>{% else %}{{ said(d.new or d.old, '') }}{% endif %}</div>{% endfor %}{% if c.more %}<span class="quiet">and {{ c.more }} more episodes</span>{% endif %}</div>
+<div class="what">{% for d in c.parts %}<div>{% if d.name %}<b>{{ d.name }}</b>{% endif %}{% if code == 'changed' or d.mine %}<div class="was"><i>Before</i>{{ said(d.old, 'Not listed') }}</div>{% if d.mine %}<div class="was"><i>Yours</i>{{ said(d.mine, '') }}</div>{% endif %}<div class="was"><i>Now</i>{{ said(d.new, 'No longer listed') }}</div>{% else %}{{ said(d.new or d.old, '') }}{% endif %}</div>{% endfor %}{% if c.more %}<span class="quiet">and {{ c.more }} more episodes</span>{% endif %}</div>
 {{ decide([c.id], use, 'Ignore') }}</li>{% endfor %}</ul>
 {% if list|length > 1 %}{{ decide(list|map(attribute='id'), use ~ ' all ' ~ list|length, 'Ignore all ' ~ list|length, False) }}{% endif %}
 </section>{% endif %}{% endfor %}

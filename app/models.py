@@ -91,22 +91,32 @@ class Report(Base):
         cascade="all, delete-orphan", passive_deletes=True, order_by="Copy.id", lazy="selectin")
 
 
+def way(delivery: str | None) -> str | None:
+    """How a copy has the subtitles, as it is shown. The sheet also tells a track of its own from
+    lines marked within a full track. That stays stored, but it is not sure enough to show."""
+    return "track" if delivery in ("separate", "forced") else delivery
+
+
 class Copy(Base):
     """What a report says about one copy, such as the US Blu-ray."""
 
     __tablename__ = "copy"
     __table_args__ = (
-        CheckConstraint("delivery IN ('separate', 'forced', 'burned_in', 'missing')",
+        CheckConstraint("delivery IN ('track', 'separate', 'forced', 'burned_in', 'missing')",
                         name="copy_delivery"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     report_id: Mapped[int] = mapped_column(ForeignKey("report.id", ondelete="CASCADE"), index=True)
     media: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     regions: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
-    delivery: Mapped[str | None]
+    delivery: Mapped[str | None]  # shown as way(delivery)
     edition: Mapped[str | None]
     languages: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     starts: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")  # seconds
+
+    @property
+    def way(self) -> str | None:
+        return way(self.delivery)
 
 
 class SheetRow(Base):

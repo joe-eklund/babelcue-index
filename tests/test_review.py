@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app import sheet, store, view
-from app.models import Report, SheetRow, Title
+from app.models import Copy, Report, SheetRow, Title
 from tests.conftest import make_sheet
 
 UP = ("BD", "US", "Up (2009)", "0:10:00", "Spanish", "Forced")
@@ -51,8 +51,8 @@ def test_nothing_changes_before_the_admin_decides(look, signed_in, s):
     changes = look(movies=[UP[:5] + ("Hardcoded",), LOST, ("BD", "US", "New (2020)", "0:04:00", "Thai", "Forced")], shows=[SHOW])
     assert {n: c.what for n, c in changes.items()} == {"Up": "changed", "New": "new", "Gone": "gone"}
     assert (changes["Up"].parts[0].old, changes["Up"].parts[0].new) == (
-        ["Needed: US Blu-ray; Within a full track; Spanish; 0:10:00"],
-        ["Needed: US Blu-ray; Burned into the picture; Spanish; 0:10:00"])
+        ["Needed: US Blu-ray; Subtitle track; Spanish; 0:10:00"],
+        ["Needed: US Blu-ray; Burned in; Spanish; 0:10:00"])
     assert before == [(r.title_id, r.answer) for r in s.scalars(select(Report).order_by(Report.id))]
     assert "3 changes are waiting" in signed_in.get("/admin").text and "Remove" in signed_in.get("/admin/sheet").text
 
@@ -106,21 +106,24 @@ def test_correct_what_the_sheet_says(look, signed_in, s):
     up = store.find(s, "movie", "Up", 2009)
     report, address = up.reports[0].id, f"/title/{up.id}-up"
     data = form(signed_in, f"/admin/report/{report}")
-    assert data == {"answer": "needed", "media": ["0:Blu-ray"], "delivery": ["forced", ""], "regions": ["US", ""],
+    assert data == {"answer": "needed", "media": ["0:Blu-ray"], "delivery": ["track", ""], "regions": ["US", ""],
                     "edition": ["", ""], "languages": ["Spanish", ""], "starts": ["0:10:00", ""]}
-    data |= {"delivery": ["burned_in", "separate"], "media": ["0:Blu-ray", "1:UHD", "1:DVD"], "starts": ["0:12:00", ""]}
+    data |= {"delivery": ["burned_in", "track"], "media": ["0:Blu-ray", "1:UHD", "1:DVD"], "starts": ["0:12:00", ""]}
     assert signed_in.post(f"/admin/report/{report}", data=data | {"starts": ["soon", ""]}).status_code == 422
     assert signed_in.post(f"/admin/report/{report}", data=data).status_code == 303
     s.expire_all()
     assert [(c.media, c.delivery, c.starts) for c in up.reports[0].copies] == [
-        (["Blu-ray"], "burned_in", [720]), (["UHD", "DVD"], "separate", [])]
+        (["Blu-ray"], "burned_in", [720]), (["UHD", "DVD"], "track", [])]
     assert up.reports[0].source == "sheet"
     text = signed_in.get(address).text
     assert "community sheet</a>, corrected here" in text and "0:12:00" in text
 
     assert look(movies=[UP, GONE, LOST], shows=[SHOW]) == {}  # a correction is not a change in the sheet
     changes = look(movies=[UP[:4] + ("French", "Forced"), GONE, LOST], shows=[SHOW])
-    assert changes["Up"].corrected and "would replace your correction" in signed_in.get("/admin/sheet").text
+    assert changes["Up"].parts[0].mine == [
+        "Needed: US Blu-ray; Burned in; Spanish; 0:12:00", "Needed: UHD DVD; Subtitle track"]
+    assert changes["Up"].corrected and "<i>Yours</i>" in signed_in.get("/admin/sheet").text
+    assert "would replace your correction" in signed_in.get("/admin/sheet").text
     decide(signed_in, s, "ignore", changes["Up"])
     assert up.reports[0].copies[0].starts == [720]
 
@@ -167,3 +170,17 @@ def test_the_about_page_shows_the_labels(client):
     assert all(re.search(rf'class="icon {kind}"', text) for kind in view.DELIVERY)
     for label in ("Needed", "Optional", "Not needed"):
         assert re.search(rf'</svg>{label} <span class="verified">', text), label
+
+
+def test_the_kind_of_track_is_stored_but_neither_shown_nor_a_change(look, signed_in, s):
+    up = store.find(s, "movie", "Up", 2009)
+    assert look(movies=[UP[:5] + ("Separate",), GONE, LOST], shows=[SHOW]) == {}
+    address = f"/admin/report/{up.reports[0].id}"
+    signed_in.post(address, data=form(signed_in, address) | {"starts": ["0:12:00", ""]})
+    s.expire_all()
+    assert [(c.delivery, c.way, c.starts) for c in up.reports[0].copies] == [("forced", "track", [720])]
+    up.reports[0].copies.append(Copy(media=["Blu-ray"], regions=["US"], delivery="separate",
+                                     languages=["Spanish"], starts=[720]))
+    s.commit()
+    shown = signed_in.get(f"/api/v1/titles/{up.id}").json()["copies"]
+    assert [c["subtitles"] for c in shown] == ["track"]  # the two look the same now

@@ -157,8 +157,9 @@ def test_filters(data):
     assert names(status=("not_needed",)) == {"12 Angry Men", "Dune"}
     assert names(delivery=("burned_in",)) == {"The Abyss", "The 100"}
     assert names(delivery=("burned_in",), kind="movie") == {"The Abyss"}
-    assert names(delivery=("burned_in", "forced")) == {"The Abyss", "The 100", "Dune", "Bastille Day", "Angel"}
+    assert names(delivery=("burned_in", "track")) == {
+        "The Abyss", "The 100", "Dune", "Bastille Day", "Angel", "Taken Away"}
     assert names(delivery=("burned_in",), status=("not_needed",)) == set() == names(verified=True)
-    found = view.search(data, "abyss", view.Filters(delivery=("forced",)))
+    found = view.search(data, "abyss", view.Filters(delivery=("missing",)))
     # The numbers say what each choice would show, whatever is picked in the same group.
-    assert found.count == 0 and found.choices["delivery"] == {"burned_in": 1, "separate": 1}
+    assert found.count == 0 and found.choices["delivery"] == {"burned_in": 1, "track": 1}

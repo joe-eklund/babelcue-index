@@ -55,7 +55,7 @@
 <thead><tr><th scope="col">Episode</th><th scope="col">Verdict</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th>{% if admin %}<th scope="col"><span class="hide">Verify</span></th>{% endif %}</tr></thead><tbody>
 {% for number, verdict, reports in season.episodes %}{% set about = reports|map(attribute='copies')|sum(start=[]) %}
 <tr><td><b>{{ number }}</b></td><td>{{ parts.label(verdict) }}</td>
-<td>{% for c in about %}{% if c.delivery %}{{ parts.delivery(c.delivery) }}{% else %}Not known{% endif %}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
+<td>{% for c in about %}{% if c.way %}{{ parts.delivery(c.way) }}{% else %}Not known{% endif %}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
 <td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td>{% if admin %}<td>{{ verify(verdict.verified, season.number, number) }}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
 <p class="source">Episodes that are not listed have not been checked, or nobody noticed anything. <a href="/about#subtitles">What the kinds of subtitles mean</a></p>{% endif %}

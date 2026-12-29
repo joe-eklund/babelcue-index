@@ -14,7 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import store
-from app.models import Alias, Copy, Report, SheetRow, Title
+from app.models import Alias, Copy, Report, SheetRow, Title, way
 from app.names import key, tidy
 
 LANGUAGES = """Afrikaans Albanian Arabic Aramaic Armenian Bengali Bosnian Bulgarian Burmese Cantonese
@@ -278,8 +278,9 @@ def parts_of(said: dict | None) -> dict[tuple, list[dict]]:
 
 
 def _plain(parts: list[dict]) -> list:
-    """The order of the rows in the sheet does not matter."""
-    return sorted([p["answer"], sorted(json.dumps(c, sort_keys=True) for c in p["copies"])] for p in parts)
+    """What matters for a comparison: not the order of the rows, nor which kind of track it is."""
+    return sorted([p["answer"], sorted(json.dumps(c | {"delivery": way(c["delivery"])}, sort_keys=True)
+                                       for c in p["copies"])] for p in parts)
 
 
 def changed_parts(old: dict | None, new: dict | None) -> list[tuple]:
@@ -428,7 +429,7 @@ def _said(s: Session, ids) -> dict[int, tuple[frozenset, frozenset]]:
         answers[r.title_id].add((r.season, r.episode, r.answer))
         details[r.title_id] |= {
             (r.season, r.episode, *map(tuple, (c.media, c.regions, c.languages, c.starts)),
-             c.delivery, c.edition) for c in r.copies}
+             c.way, c.edition) for c in r.copies}
     return {i: (frozenset(a), frozenset(details[i])) for i, a in answers.items()}
 
 
