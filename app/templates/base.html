@@ -9,11 +9,13 @@
 <link rel="icon" href="/static/favicon.ico" sizes="32x32">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/static/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="alternate" type="application/atom+xml" title="Babelcue Index: What’s new" href="/whats-new.xml">
 {% block styles %}{% endblock %}<link rel="stylesheet" href="/static/style.css">
 <script src="/static/theme.js"></script>
 </head>
 <body>
 <a class="hide skip" href="#content">Skip to content</a>
+{% with b = banner() %}{% if b %}<aside class="banner" aria-label="Announcement"><p class="wide"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-5v12L3 14zM11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>{{ b.text }}{% if b.link %} <a href="{{ b.link }}">Read more</a>{% endif %}</span></p></aside>{% endif %}{% endwith %}
 <header class="top {% block top %}{% endblock %}">
 {% block scene %}{% endblock %}
 <nav class="wide" aria-label="Main">
@@ -30,7 +32,7 @@
 <footer>
 <div class="wide">
 <p>This site has no subtitles to download. It only says which movies and shows need them. You don’t need <a href="https://babelcue.com/">Babelcue</a> to use this site.</p>
-<nav aria-label="More"><a href="/about">About the data</a><a href="/privacy">Privacy</a><a href="/about#contact">Contact</a><a href="/api">API</a><a href="https://babelcue.com/">Babelcue</a></nav>
+<nav aria-label="More"><a href="/about">About the data</a>{% if posted() %}<a href="/whats-new">What’s new</a>{% endif %}<a href="/privacy">Privacy</a><a href="/about#contact">Contact</a><a href="/api">API</a><a href="https://babelcue.com/">Babelcue</a></nav>
 </div>
 </footer>
 </body>

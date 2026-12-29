@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}What’s new: Babelcue Index{% endblock %}
+{% block description %}New features and announcements of Babelcue Index.{% endblock %}
+{% block head %}<div class="wide head"><h1>What’s new</h1><p>What changed on the website. For movies and shows, see <a href="/recent">Recent</a>.</p></div>{% endblock %}
+{% block main %}
+<div class="wide section">
+{% for p in posts %}<article class="prose post" id="{{ p.slug }}">
+<header><h2><a href="#{{ p.slug }}">{{ p.title }}</a></h2><p class="quiet">{% if p.day %}<time datetime="{{ p.day }}">{{ p.day.strftime('%B %-d, %Y') }}</time>{% else %}Draft: only you can see it{% endif %}</p></header>
+{{ p.html }}</article>
+{% else %}<p>There is nothing here yet.</p>{% endfor %}
+<p class="source">To follow along, add <a href="/whats-new.xml">this feed</a> to a feed reader.</p>
+</div>
+{% endblock %}

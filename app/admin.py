@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
-from app import auth, numbers, sheet, store, view
+from app import auth, banner, numbers, sheet, store, view
 from app.config import get_settings
 from app.models import AdminLog, Change, Copy, News, Passkey, Report, SheetRow, Title
 from app.verdict import ANSWERS
@@ -151,8 +151,9 @@ def overview(request: Request, s: Db):
     backup = s.scalar(select(func.max(AdminLog.at)).where(AdminLog.action == store.BACKUP))
     late = backup is None or datetime.now(UTC) - backup > timedelta(hours=36)
     return page(
-        request, "admin/overview.html", backup=backup, late=late, totals=view.totals(s), sources=sources,
-        change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
+        request, "admin/overview.html", HOURS=banner.HOURS, backup=backup, late=late,
+        totals=view.totals(s), sources=sources, change=s.get(Change, 1),
+        passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
         log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
                       .order_by(AdminLog.id.desc()).limit(30)).all(),
         imported=s.scalar(select(AdminLog).where(or_(
@@ -162,6 +163,26 @@ def overview(request: Request, s: Db):
         waiting=s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
+
+
+@private.post("/banner")
+def set_banner(s: Db, text: Annotated[str, Form(max_length=1000)] = "",
+               link: Annotated[str, Form(max_length=300)] = "", hours: Annotated[str, Form()] = "0"):
+    try:
+        banner.put(s, text, link, hours)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    s.commit()
+    banner.forget()
+    return _back("/admin")
+
+
+@private.post("/banner/remove")
+def remove_banner(s: Db):
+    banner.remove(s)
+    s.commit()
+    banner.forget()
+    return _back("/admin")
 
 
 @private.post("/import")

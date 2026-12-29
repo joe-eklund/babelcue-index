@@ -39,6 +39,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .skip:focus { position: absolute; z-index: 1; top: 8px; left: 8px; width: auto; height: auto; clip-path: none; padding: 10px 16px; background: var(--page); }
 
 /* Header */
+.banner { color: var(--solid-text); background: var(--solid); }
+.banner p { display: flex; align-items: flex-start; gap: 12px; padding-top: 12px; padding-bottom: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.banner .icon { flex: none; margin-top: 2px; }
+.banner a { color: inherit; white-space: nowrap; }
+.banner a:focus-visible { outline-color: currentColor; }
+
 .top { position: relative; background: var(--band); }
 .top nav { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-top: 20px; padding-bottom: 20px; }
 .top nav a { color: var(--text); font-weight: 500; text-decoration: none; line-height: 44px; }
@@ -141,6 +147,11 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 .prose pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
 .prose pre code { overflow-wrap: normal; line-height: 1.5; }
 .prose h3 { margin-top: 10px; font-size: 20px; }
+.post { padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--line); }
+.post h2 { margin: 0 0 6px; }
+.post h2 a { color: inherit; text-decoration: none; }
+.post h2 a:hover { text-decoration: underline; }
+.post img { max-width: 100%; }
 .meanings { margin: 0; border-top: 1px solid var(--line); }
 .meanings > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .meanings dt { flex: 0 0 236px; }
