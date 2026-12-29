@@ -26,6 +26,16 @@ jobs:
       - run: uv run playwright install --only-shell chromium
       - run: uv run pytest -n 4
 
+  # Fails when a pull request adds a package version with a known vulnerability.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: moderate
+
   # Builds the image, starts it once, and on main uploads it as "latest", which the server uses.
   # Needs the repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (Read & Write), also for
   # the base images. Without them, as in pull requests from forks, it does nothing.
@@ -38,6 +48,8 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/babelcue-index
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
     steps:
       - id: login
         run: |
@@ -69,6 +81,7 @@ jobs:
           docker logs app
           exit 1
       - if: steps.login.outputs.ok && github.ref == 'refs/heads/main'
+        id: upload
         name: Upload it
         run: |
           docker buildx build . --push -t "$IMAGE:latest" \
@@ -76,3 +89,12 @@ jobs:
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --provenance=mode=max --sbom=true
+
+  scan:
+    needs: image
+    if: needs.image.outputs.uploaded == 'success'
+    permissions:
+      contents: write
+      security-events: write
+    uses: ./.github/workflows/scan.yml
+    secrets: inherit

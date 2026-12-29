@@ -1,5 +1,9 @@
 # Babelcue Index
 
+[![CI](https://img.shields.io/github/actions/workflow/status/joe-eklund/babelcue-index/ci.yml?branch=main&label=build)](https://github.com/joe-eklund/babelcue-index/actions/workflows/ci.yml?query=branch%3Amain)
+[![Known vulnerabilities in the image](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjoe-eklund%2Fbabelcue-index%2Fbadges%2Fvulnerabilities.json)](https://github.com/joe-eklund/babelcue-index/tree/badges)
+[![License](https://img.shields.io/github/license/joe-eklund/babelcue-index)](LICENSE)
+
 A website that says which movies and shows need forced subtitles. It works without
 [Babelcue](https://github.com/joe-eklund/babelcue), and Babelcue works without it.
 

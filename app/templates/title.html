@@ -41,7 +41,7 @@
 {% if copies %}<h2>Does your copy have them?</h2>
 {% if all_burned_in %}<p class="season">On every copy reported so far, they are part of the picture. You see them without turning anything on.</p><br>{% endif %}
 {{ parts.copies(copies) }}
-<p class="source">Times can differ a little between copies.</p>
+<p class="source">Times can differ a little between copies. <a href="/about#subtitles">What the kinds of subtitles mean</a></p>
 {% elif verdict.leaning == 'not_needed' and only_sheet %}<p class="prose">The sheet lists this movie because its disc has no forced subtitles to turn on. Usually, that means that it needs none. But they could also be part of the picture, or be missing.</p>
 {% elif verdict.leaning == 'not_needed' %}<p>If you noticed another language, or your copy shows subtitles, this entry may be wrong.</p>
 {% else %}<p>Nothing is known about single copies yet.</p>{% endif %}
@@ -58,7 +58,7 @@
 <td>{% for c in about %}{% if c.delivery %}{{ parts.delivery(c.delivery) }}{% else %}Not known{% endif %}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
 <td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td>{% if admin %}<td>{{ verify(verdict.verified, season.number, number) }}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
-<p class="source">Episodes that are not listed have not been checked, or nobody noticed anything.</p>{% endif %}
+<p class="source">Episodes that are not listed have not been checked, or nobody noticed anything. <a href="/about#subtitles">What the kinds of subtitles mean</a></p>{% endif %}
 </section>
 {% endfor %}
 {% endif %}

@@ -20,7 +20,7 @@
 {% endfor %}{{ chip(address(verified='' if filters.verified else 'yes'), filters.verified, 'Verified', n.verified[True], 'verified') }}</div>
 <div role="group" aria-labelledby="f-delivery"><b id="f-delivery">Subtitles</b>
 {% for code, name in DELIVERY.items() %}{{ chip(address(delivery=code), code in filters.delivery, name, n.delivery[code], code) }}
-{% endfor %}</div>
+{% endfor %}<a class="help" href="/about#subtitles">What do these mean?</a></div>
 </div>
 <p class="total">{{ '{:,}'.format(found.count) }} {{ 'result' if found.count == 1 else 'results' }}{% if filters.kind or filters.status or filters.delivery or filters.verified %} <a href="{{ address(kind='', status=None, delivery=None, verified='') }}">Clear filters</a>{% endif %}</p>
 {% if found.rows %}{{ parts.rows(found.rows) }}

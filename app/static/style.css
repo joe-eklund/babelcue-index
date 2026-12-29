@@ -99,6 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .chip span { font-weight: 400; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .chip[aria-current], .chip[aria-current] span, .chip[aria-current] .icon { color: var(--solid-text); }
 .chip[aria-current] { background: var(--solid); border-color: var(--solid); }
+.help { flex: none; padding: 8px 4px; font-size: 15px; }
 .total { margin-bottom: 14px; color: var(--quiet); }
 .total a { margin-left: 10px; }
 .pages { display: flex; justify-content: space-between; gap: 20px; margin-top: 24px; }
