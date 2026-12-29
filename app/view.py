@@ -6,11 +6,12 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date
 from threading import Lock
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import sheet
 from app.config import get_settings
-from app.models import Alias, Change, Copy, News, Report, Title
+from app.models import Alias, Change, Copy, News, Report, SheetRow, Title
 from app.names import key
 from app.verdict import ANSWERS, NONE, Verdict, decide
 
@@ -252,3 +253,80 @@ def totals(s: Session) -> dict[str, int]:
     seen = dict(s.execute(select(Title.kind, func.count()).where(
         ~Title.hidden, Title.reports.any()).group_by(Title.kind)).all())
     return {"movies": seen.get("movie", 0), "shows": seen.get("series", 0)}
+
+
+@dataclass
+class PartChange:
+    name: str
+    old: list[str]
+    new: list[str]
+
+
+@dataclass
+class SheetChange:
+    """A difference between the sheet and what the admin last used or ignored."""
+
+    id: int
+    what: str  # changed, new or gone
+    kind: str
+    name: str
+    year: int | None
+    title: Title | None
+    parts: list[PartChange]
+    more: int
+    corrected: bool
+    verified: bool
+
+
+def _in_words(parts: list[dict]) -> list[str]:
+    lines = []
+    for p in parts:
+        for c in p["copies"] or [{}]:
+            facts = [" ".join([*c.get("regions", []), *c.get("media", [])]), c.get("edition"),
+                     DELIVERY.get(c.get("delivery")), ", ".join(c.get("languages", [])),
+                     " ".join(clock(t) for t in c.get("starts", []))]
+            lines.append(f"{ANSWERS[p['answer']]}: {'; '.join(filter(None, facts)) or 'no details'}")
+    return lines
+
+
+def sheet_changes(s: Session, count: int = 100) -> tuple[list[SheetChange], int]:
+    order = case((SheetRow.found.is_(None), 2), (SheetRow.title_id.is_(None), 1), else_=0)
+    total = s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING))
+    rows = s.scalars(select(SheetRow).where(sheet.PENDING).order_by(order, SheetRow.key, SheetRow.year)
+                     .limit(count)).all()
+    titles = {t.id: t for t in s.scalars(select(Title).where(Title.id.in_({r.title_id for r in rows}))
+                                         .options(selectinload(Title.reports)))}
+    changes = []
+    for r in rows:
+        title = titles.get(r.title_id)
+        what = "gone" if r.found is None else "changed" if title else "new"
+        # Without a title, an earlier version of this was ignored: there is nothing to compare with.
+        old, new = r.said if what != "new" else None, r.found
+        parts = sheet.changed_parts(old, new)
+        a, b = sheet.parts_of(old), sheet.parts_of(new)
+        listed = [PartChange(
+            "" if season is None else f"Season {season}" if episode is None
+            else f"Season {season}, episode {episode}",
+            _in_words(a.get((season, episode), [])), _in_words(b.get((season, episode), [])))
+            for season, episode in parts[:12]]
+        if old and new and old["year"] != new["year"]:
+            years = [[str(x["year"] or "Not known")] for x in (old, new)]
+            listed.insert(0, PartChange("Year", *years))
+        if old and new and old["also"] != new["also"]:
+            listed.insert(0, PartChange("Other names", old["also"], new["also"]))
+        mine = title.reports if title else []
+        changes.append(SheetChange(
+            r.id, what, r.kind, title.name if title else (new or old)["name"], r.year, title, listed,
+            max(0, len(parts) - 12),
+            any(x.corrected_from and sheet.part_of(x) in parts for x in mine),
+            any(x.source == "verified" and (x.season, x.episode) in parts for x in mine)))
+    return changes, total
+
+
+def examples() -> dict[str, Verdict]:
+    """The labels as they look on every page, for the page that explains them."""
+    rules = get_settings()
+    return {answer: decide([answer] * 100, rules) for answer in ANSWERS} | {
+        "disagree": decide(["needed", "not_needed"] * 50, rules), "single": decide(["needed"], rules),
+        "probably": Verdict("probably_needed", "Probably needed", 2, "needed"),
+        "verified": [decide([answer], rules, answer) for answer in ("needed", "optional", "not_needed")]}

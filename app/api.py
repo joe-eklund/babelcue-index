@@ -37,7 +37,7 @@ class Facts(BaseModel):
         None, description="The label on the website. `single` is one unconfirmed report.")
     leaning: Answer | None = Field(None, description="What most reports say")
     reports: int | None = None
-    verified: bool | None = Field(None, description="The person who runs the website has checked it")
+    verified: bool | None = Field(None, description="Babelcue Index admins have checked it")
     languages: list[str] | None = Field(None, description="Which other languages are spoken")
     starts: list[int] | None = Field(None, description="When another language is heard, in seconds")
     copies: list[CopyFacts] | None = None

@@ -4,7 +4,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import AdminLog, Alias, Change, Copy, News, Report, Title
+from app.models import AdminLog, Alias, Change, Copy, News, Report, SheetRow, Title
 from app.names import key
 
 
@@ -63,8 +63,9 @@ def one_from_sheet(s: Session, title: Title) -> None:
     forced subtitles, so what it lists on its other tab, with the scene or the language, wins."""
     if title.kind != "movie":
         return
-    first, *others = s.scalars(select(Report).where(Report.title_id == title.id, Report.source == "sheet")
-                               .order_by(Report.answer != "needed", Report.id)).all() or [None]
+    first, *others = s.scalars(
+        select(Report).where(Report.title_id == title.id, Report.source == "sheet").order_by(
+            Report.corrected_from.is_(None), Report.answer != "needed", Report.id)).all() or [None]
     for report in others:
         if report.answer == first.answer:
             s.execute(update(Copy).where(Copy.report_id == report.id).values(report_id=first.id))
@@ -85,7 +86,7 @@ def correct(s: Session, title: Title, name: str, year: int | None) -> Title:
         Title.kind == title.kind, Title.key == new_key, Title.year.is_not_distinct_from(year),
         Title.id != title.id))
     if other:
-        for table in (Report, Alias):
+        for table in (Report, Alias, SheetRow):
             s.execute(update(table).where(table.title_id == title.id).values(title_id=other.id))
         if title.numbers_from and not other.numbers_from:
             other.imdb, other.tmdb, other.numbers_from = title.imdb, title.tmdb, title.numbers_from

@@ -1,7 +1,9 @@
 """Imports the community sheet. Only facts are taken: its notes are read for languages and
-then dropped. Every import replaces all earlier entries from the sheet."""
+then dropped. The first import takes over everything. After that, `check` only finds what has changed
+in the sheet, and the admin decides about each change (`use` or `ignore`)."""
 
 import io
+import json
 import re
 import urllib.request
 from collections import Counter, defaultdict
@@ -12,7 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import store
-from app.models import Alias, Copy, Report, Title
+from app.models import Alias, Copy, Report, SheetRow, Title
 from app.names import key, tidy
 
 LANGUAGES = """Afrikaans Albanian Arabic Aramaic Armenian Bengali Bosnian Bulgarian Burmese Cantonese
@@ -234,27 +236,195 @@ def download(sheet_link: str) -> bytes:
 
 def remove(s: Session) -> int:
     """Take out everything that came from the sheet, and titles nothing is left about."""
+    ids = set(s.scalars(select(Report.title_id).where(Report.source == "sheet")))
     count = s.execute(delete(Report).where(Report.source == "sheet")).rowcount
-    _tidy(s)
+    s.execute(delete(SheetRow))
+    _tidy(s, ids)
     store.changed(s)
     return count
 
 
-def _tidy(s: Session) -> None:
-    # A corrected or hidden title stays, so the next import finds the correction.
+def _tidy(s: Session, ids: set[int]) -> None:
+    # A corrected or hidden title stays, and so does its other name.
     s.execute(delete(Title).where(
-        ~select(Report.id).where(Report.title_id == Title.id).exists(),
+        Title.id.in_(ids), ~select(Report.id).where(Report.title_id == Title.id).exists(),
         ~select(Alias.id).where(Alias.title_id == Title.id).exists(), ~Title.hidden,
         Title.numbers_from.is_distinct_from("admin")))
 
 
 IMPORT = "Imported the community sheet"
+CHECK = "Compared with the community sheet"
+PENDING = SheetRow.said.is_distinct_from(SheetRow.found)
 
 
-def _said(s: Session) -> dict[int, tuple[frozenset, frozenset]]:
-    """What the sheet says about each title: the answers, and the details about copies."""
+def _packed(result: Result) -> dict[tuple, dict]:
+    """What the sheet says, by title."""
+    found: dict[tuple, dict] = {}
+    for e in result.entries:
+        said = found.setdefault((e.kind, key(e.name), e.year),
+                                {"name": e.name, "year": e.year, "also": [], "parts": []})
+        said["also"] = sorted({*said["also"], *e.also})
+        said["parts"].append({"season": e.season, "episode": e.episode, "answer": e.answer,
+                              "copies": [vars(c) for c in e.copies]})
+    return found
+
+
+def parts_of(said: dict | None) -> dict[tuple, list[dict]]:
+    """By season and episode. For a movie, there is one part without either."""
+    parts = defaultdict(list)
+    for p in said["parts"] if said else []:
+        parts[p["season"], p["episode"]].append(p)
+    return parts
+
+
+def _plain(parts: list[dict]) -> list:
+    """The order of the rows in the sheet does not matter."""
+    return sorted([p["answer"], sorted(json.dumps(c, sort_keys=True) for c in p["copies"])] for p in parts)
+
+
+def changed_parts(old: dict | None, new: dict | None) -> list[tuple]:
+    a, b = parts_of(old), parts_of(new)
+    return sorted((p for p in a.keys() | b.keys() if _plain(a.get(p, [])) != _plain(b.get(p, []))),
+                  key=lambda p: [-1 if n is None else n for n in p])
+
+
+def _same(old: dict | None, new: dict | None) -> bool:
+    if old is None or new is None:
+        return old is new
+    return (old["year"], old["also"]) == (new["year"], new["also"]) and not changed_parts(old, new)
+
+
+def check(s: Session, result: Result) -> int:
+    """Notes what the sheet says now, and changes nothing else. Returns how many titles differ."""
+    rows = {(r.kind, r.key, r.year): r for r in s.scalars(select(SheetRow))}
+    found = _packed(result)
+    # A year that was added or put right: still the same title.
+    gone, new = defaultdict(list), defaultdict(list)
+    for full in rows.keys() - found.keys():
+        gone[full[:2]].append(full)
+    for full in found.keys() - rows.keys():
+        new[full[:2]].append(full)
+    for name in gone.keys() & new.keys():
+        if len(gone[name]) == len(new[name]) == 1:
+            (old,), (now,) = gone[name], new[name]
+            if None in (old[2], now[2]) or abs(old[2] - now[2]) == 1:
+                rows[now] = rows.pop(old)
+                rows[now].year = now[2]
+    for full, said in found.items():
+        if not (row := rows.get(full)):
+            row = SheetRow(kind=full[0], key=full[1], year=full[2])
+            s.add(row)
+        row.found = row.said if _same(row.said, said) else said
+    for full in rows.keys() - found.keys():
+        rows[full].found = None
+        if rows[full].said is None:
+            s.delete(rows[full])
+    s.flush()
+    return s.scalar(select(func.count()).select_from(SheetRow).where(PENDING))
+
+
+def is_first(s: Session) -> bool:
+    return s.scalar(select(SheetRow.id).where(SheetRow.said.is_not(None)).limit(1)) is None
+
+
+def ignore(s: Session, ids: list[int]) -> int:
+    """Keep what is shown. The same change is not offered again."""
+    rows = s.scalars(select(SheetRow).where(SheetRow.id.in_(ids), PENDING)).all()
+    for row in rows:
+        row.said = row.found
+        if row.said is None:
+            s.delete(row)
+    s.flush()
+    return len(rows)
+
+
+def use(s: Session, ids: list[int] | None = None) -> str:
+    """Take over what the sheet says now, for these rows or for all. Returns what that changed."""
+    first = is_first(s)
+    rows = s.scalars(select(SheetRow).where(PENDING, *([] if ids is None else [SheetRow.id.in_(ids)]))
+                     .order_by(SheetRow.id)).all()
+    for row in rows:
+        title = s.get(Title, row.title_id) if row.title_id else None
+        if row.found:
+            title = title or store.find_or_add(s, row.kind, row.found["name"], row.year)
+            if row.said and title.year == row.said["year"] != row.found["year"]:
+                title = store.correct(s, title, title.name, row.found["year"])
+            for name in row.found["also"]:
+                store.add_alias(s, title, name)
+            row.title_id = title.id
+            s.flush()
+    todo = defaultdict(set)
+    for row in rows:
+        if row.title_id:
+            todo[row.title_id].update(changed_parts(row.said, row.found))
+    names = dict(s.execute(select(Title.id, Title.name).where(Title.id.in_(todo))).all())
+    own = set(s.scalars(select(Report.title_id).where(Report.source != "sheet", Report.title_id.in_(todo))))
+    before = _said(s, todo)
+    for row in rows:
+        row.said = row.found
+        if row.said is None:
+            s.delete(row)
+    s.flush()
+    _rebuild(s, todo)
+    after = _said(s, todo)
+    changes = "the first import" if first else _compare(s, before, after, own)
+    if gone := sorted(names[i] for i in before.keys() - after.keys()):
+        changes += f", {len(gone)} no longer listed ({', '.join(gone[:10])}{', …' if len(gone) > 10 else ''})"
+    _tidy(s, set(todo))
+    store.changed(s)
+    return changes
+
+
+def save(s: Session, result: Result) -> Counter:
+    """Take over the whole sheet without a review: for the first import."""
+    check(s, result)
+    changes = use(s)
+    store.log(s, f"{IMPORT}: {changes}. {len(result.entries)} reports, "
+                 f"{len(result.skipped)} rows left out.")
+    return Counter(e.answer for e in result.entries)
+
+
+def part_of(report: Report) -> tuple[int | None, int | None]:
+    """Where the sheet lists this, also if the admin has corrected the episode."""
+    where = report.corrected_from or {"season": report.season, "episode": report.episode}
+    return where["season"], where["episode"]
+
+
+def _rebuild(s: Session, todo: dict[int, set[tuple]]) -> None:
+    """Make the reports from the sheet again, for these parts of these titles."""
+    for r in s.scalars(select(Report).where(Report.source == "sheet", Report.title_id.in_(todo))).all():
+        if part_of(r) in todo[r.title_id]:
+            s.delete(r)
+    s.flush()
+    s.expire_all()
+    for row in s.scalars(select(SheetRow).where(SheetRow.title_id.in_(todo)).order_by(SheetRow.id)).all():
+        for part, listed in parts_of(row.said).items():
+            if part in todo[row.title_id]:
+                s.add_all(Report(title_id=row.title_id, season=part[0], episode=part[1], source="sheet",
+                                 answer=p["answer"], copies=[Copy(**c) for c in p["copies"]]) for p in listed)
+    s.flush()
+    for title in s.scalars(select(Title).where(Title.id.in_(
+            select(Report.title_id).where(Report.source == "sheet", Report.title_id.in_(todo))
+            .group_by(Report.title_id).having(func.count() > 1)), Title.kind == "movie")).all():
+        store.one_from_sheet(s, title)
+    s.flush()
+
+
+def undo_correction(s: Session, report: Report) -> bool:
+    """Back to what the sheet says. False if it no longer says anything about this."""
+    part = part_of(report)
+    rows = s.scalars(select(SheetRow).where(SheetRow.title_id == report.title_id))
+    if not any(part in parts_of(row.said) for row in rows):
+        return False
+    _rebuild(s, {report.title_id: {part}})
+    store.changed(s)
+    return True
+
+
+def _said(s: Session, ids) -> dict[int, tuple[frozenset, frozenset]]:
+    """What is shown from the sheet about each title: the answers, and the details about copies."""
     answers, details = defaultdict(set), defaultdict(set)
-    for r in s.scalars(select(Report).where(Report.source == "sheet")):
+    for r in s.scalars(select(Report).where(Report.source == "sheet", Report.title_id.in_(ids))):
         answers[r.title_id].add((r.season, r.episode, r.answer))
         details[r.title_id] |= {
             (r.season, r.episode, *map(tuple, (c.media, c.regions, c.languages, c.starts)),
@@ -277,34 +447,3 @@ def _compare(s: Session, before: dict, after: dict, own: set[int]) -> str:
                 store.news(s, i, "details")
             count["updated"] += 1
     return f"{count['new']} new, {count['updated']} updated"
-
-
-def save(s: Session, result: Result) -> Counter:
-    before = _said(s)
-    own = set(s.scalars(select(Report.title_id).where(Report.source != "sheet")))
-    names = dict(s.execute(select(Title.id, Title.name)).all())
-    s.execute(delete(Report).where(Report.source == "sheet"))
-    s.expire_all()
-    for e in result.entries:
-        title = store.find_or_add(s, e.kind, e.name, e.year)
-        for name in e.also:
-            store.add_alias(s, title, name)
-        s.add(Report(title_id=title.id, season=e.season, episode=e.episode, source="sheet",
-                     answer=e.answer, copies=[Copy(**vars(c)) for c in e.copies]))
-    s.flush()
-    for title in s.scalars(select(Title).where(Title.id.in_(
-            select(Report.title_id).where(Report.source == "sheet").group_by(Report.title_id)
-            .having(func.count() > 1)), Title.kind == "movie")).all():
-        store.one_from_sheet(s, title)
-    after = _said(s)
-    changes = _compare(s, before, after, own) if before else "the first import"
-    gone = sorted(names[i] for i in before.keys() - after.keys() if i in names)
-    if gone:
-        changes += f", {len(gone)} no longer listed ({', '.join(gone[:10])}{', …' if len(gone) > 10 else ''})"
-    s.flush()
-    _tidy(s)  # only now, so that a title still in the sheet keeps its id and its numbers
-    store.changed(s)
-    counts = Counter(e.answer for e in result.entries)
-    store.log(s, f"{IMPORT}: {changes}. {len(result.entries)} reports, "
-                 f"{len(result.skipped)} rows left out.")
-    return counts

@@ -10,7 +10,7 @@
 <p>{{ title.year ~ ' ' if title.year }}{{ 'TV show' if what == 'show' else 'movie' if title.year else 'Movie, year not known' }}{{ ', with ' ~ listing(languages) if languages }}</p>
 </div>
 <div>
-{{ parts.label(verdict, big=True) }}{% if verdict.verified %} {{ parts.verified() }}{% endif %}
+{{ parts.label(verdict, big=True) }}
 <p>
 {% if verdict.verified and what == 'movie' %}{{ {'needed': 'We checked it: you need forced subtitles to follow this movie.', 'optional': 'We checked it: only a few words are in another language.', 'not_needed': 'We checked it: you don’t need forced subtitles for this movie.'}[verdict.leaning] }}
 {% elif what == 'show' %}{% if verdict.leaning == 'needed' %}{{ '1 unconfirmed report says that at' if verdict.code == 'single' else 'At' }} least one episode has scenes in another language that need subtitles.{% else %}See the episodes below.{% endif %}
@@ -49,12 +49,12 @@
 {% for season in seasons %}
 <section class="season">
 <h2>Season {{ season.number }} <span>{{ season.summary }}</span></h2>{% if admin and season.episodes|length > 1 and not season.episodes|map(attribute=1)|map(attribute='verified')|min %}{{ verify(False, season.number, all=True, text='Verify all of season ' ~ season.number) }}{% elif admin and not season.episodes %}{{ verify(season.whole.verified, season.number, text='Verify season ' ~ season.number) }}{% endif %}
-{% if season.whole.reports or season.whole.verified %}<p>{{ parts.label(season.whole) }}{% if season.whole.verified %} {{ parts.verified() }}{% endif %} for the season as a whole. Which episodes is not known{{ ', apart from these' if season.episodes }}.</p><br>
+{% if season.whole.reports or season.whole.verified %}<p>{{ parts.label(season.whole) }} for the season as a whole. Which episodes is not known{{ ', apart from these' if season.episodes }}.</p><br>
 {% set about = season.reports|selectattr('episode', 'none')|map(attribute='copies')|sum(start=[]) %}{% if about %}{{ parts.copies(about) }}{% endif %}{% endif %}
 {% if season.episodes %}<div class="scroll"><table>
 <thead><tr><th scope="col">Episode</th><th scope="col">Verdict</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th>{% if admin %}<th scope="col"><span class="hide">Verify</span></th>{% endif %}</tr></thead><tbody>
 {% for number, verdict, reports in season.episodes %}{% set about = reports|map(attribute='copies')|sum(start=[]) %}
-<tr><td><b>{{ number }}</b></td><td>{{ parts.label(verdict) }}{% if verdict.verified %}{{ parts.verified() }}{% endif %}</td>
+<tr><td><b>{{ number }}</b></td><td>{{ parts.label(verdict) }}</td>
 <td>{% for c in about %}{% if c.delivery %}{{ parts.delivery(c.delivery) }}{% else %}Not known{% endif %}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
 <td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td>{% if admin %}<td>{{ verify(verdict.verified, season.number, number) }}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
@@ -63,6 +63,6 @@
 {% endfor %}
 {% endif %}
 {% if title.imdb or title.tmdb %}<p class="source elsewhere">{{ "This movie" if what == "movie" else "This show" }} on {{ parts.numbers(title.kind, title.imdb, title.tmdb) }}</p>{% endif %}
-{% if from_sheet %}<p class="source">From the <a href="{{ settings().sheet_link }}" rel="noopener">community sheet</a>. <a href="/about">Where the data comes from</a></p>{% endif %}
+{% if from_sheet %}<p class="source">From the <a href="{{ settings().sheet_link }}" rel="noopener">community sheet</a>{{ ", corrected here" if corrected }}. <a href="/about">Where the data comes from</a></p>{% endif %}
 </div>
 {% endblock %}

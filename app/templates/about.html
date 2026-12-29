@@ -1,4 +1,5 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% from 'icons.html' import icon %}
 {% block title %}About Babelcue Index{% endblock %}
 {% block head %}<div class="wide head"><h1>About the data</h1></div>{% endblock %}
 {% block main %}
@@ -10,20 +11,32 @@
 <p>The links to IMDb and TMDB come from <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a>. This website does not belong to any of them.</p>
 <h2>No subtitles here</h2>
 <p>Babelcue Index does not host, share or link to subtitle files, and neither does the Babelcue app. This website only has facts about movies and shows, such as which language is spoken and when.</p>
-<h2>What the labels mean</h2>
-<p>A label is about the movie or episode, not about your copy. <b>Needed</b> means that you would miss something without a translation. How a copy shows it is listed separately: if it is <b>burned into the picture</b>, you see it already and have nothing to turn on.</p>
-<p>Each answer has its own color and icon. The stronger the color, the surer it is.</p>
-<p><b>Reported as needed</b> means that one source says so, and nobody has confirmed it yet. The sheet counts as one. With more reports that agree, the label becomes “Probably needed” and then “Needed”.</p>
-<p><b>Reported as not needed</b> often comes from the sheet’s list of discs without forced subtitles. For some of these movies, the subtitles may be part of the picture or missing.</p>
-<p><b>Verified</b> means that the person who runs this website has checked it on their own copy. This decides the label, whatever the reports say.</p>
+<h2 id="labels">What the labels mean</h2>
+<p>A label is about the movie or episode, not about your copy.</p>
+<dl class="meanings">
+<div><dt>{{ parts.label(labels.needed) }}</dt><dd>You would miss something without a translation.</dd></div>
+<div><dt>{{ parts.label(labels.optional) }}</dt><dd>Only a few words are in another language. You can follow it without subtitles.</dd></div>
+<div><dt>{{ parts.label(labels.not_needed) }}</dt><dd>Nothing important is in another language.</dd></div>
+<div><dt>{{ parts.label(labels.disagree) }}</dt><dd>Reports say different things.</dd></div>
+</dl>
+<h3>How sure it is</h3>
+<p>The stronger the color, the surer it is. This works the same way for every answer.</p>
+<dl class="meanings">
+<div><dt>{{ parts.label(labels.single) }}</dt><dd>One source says so, and nobody has confirmed it yet. The sheet counts as one.</dd></div>
+<div><dt>{{ parts.label(labels.probably) }}</dt><dd>Most reports agree, but there are only a few, or some say something else.</dd></div>
+<div><dt>{{ parts.label(labels.needed) }}</dt><dd>Several reports agree.</dd></div>
+<div class="each"><dt>{% for v in labels.verified %}{{ parts.label(v) }}{% endfor %}</dt><dd>Babelcue Index admins have personally verified this. Their answer decides the label, whatever the reports say.</dd></div>
+</dl>
+<p>“Reported as not needed” often comes from the sheet’s list of discs without forced subtitles. For some of these movies, the subtitles may be part of the picture or missing.</p>
 <p>A movie that is not listed has not been checked. That does not mean that it needs nothing.</p>
 <h2 id="subtitles">How a copy has the subtitles</h2>
-<ul>
-<li><b>Separate track:</b> a track with only the lines you need. Choose it, unless your player already does.</li>
-<li><b>Within a full track:</b> there is no track of its own. The lines you need are marked as forced inside the track with all subtitles. Some players show only those when subtitles are off. Others don’t, and copying a disc can lose the marks.</li>
-<li><b>Burned into the picture:</b> you always see them.</li>
-<li><b>Missing:</b> this copy does not have them.</li>
-</ul>
+<ul class="kinds">
+{% for code, text in (
+  ('separate', 'A track with only the lines you need. Choose it, unless your player already does.'),
+  ('forced', 'There is no track of its own. The lines you need are marked as forced inside the track with all subtitles. Some players show only those when subtitles are off. Others don’t, and copying a disc can lose the marks.'),
+  ('burned_in', 'You always see them and have nothing to turn on. The label can still say “Needed”, because the movie needs them.'),
+  ('missing', 'This copy does not have them.')) %}<li>{{ icon(code) }}<div><b>{{ DELIVERY[code] }}</b><p>{{ text }}</p></div></li>
+{% endfor %}</ul>
 <h2>Use it in your own tools</h2>
 <p>All data can be downloaded as one file, and there is an API to look up single titles. It is free and needs no account. <a href="/api">How to use the API</a></p>
 <h2 id="use">Using this data</h2>

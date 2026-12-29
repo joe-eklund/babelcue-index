@@ -27,7 +27,7 @@ uv run python -m app.main
 
 - Every report is stored separately. The verdict is worked out from them each time (`app/verdict.py`).
 - `app/sheet.py` imports the [community sheet](https://docs.google.com/spreadsheets/d/1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk).
-  It takes only facts, never the notes. Importing again replaces only what came from the sheet.
+  It takes only facts, never the notes. Only the first import takes over everything. Later ones show what has changed, and the admin decides.
 - `/api/v1/search` and `/api/v1/titles/{id}` look up single titles. The `/api` page describes the whole API.
 - `/api/v1/titles.json` is everything in one file, the same for everyone. It answers with status 304 if
   nothing changed, and with 429 and `Retry-After` after too many requests from one address.

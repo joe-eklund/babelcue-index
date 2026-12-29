@@ -86,7 +86,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .rows b { display: block; font-size: 19px; line-height: 1.25; }
 .rows .name { flex: 2 1 280px; min-width: 0; overflow-wrap: anywhere; }
 .rows .note { flex: 1 1 180px; min-width: 0; color: var(--quiet); }
-.rows .state { flex: 0 0 236px; }
+.rows .state { flex: 0 0 250px; }
 .says { display: block; margin-top: 4px; font-size: 15px; color: var(--quiet); }
 .rows .ways { flex: 0 0 96px; display: flex; gap: 8px; font-size: 19px; color: var(--quiet); }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 20px; }
@@ -116,10 +116,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .label.single { --b: var(--pale); --l: var(--pale); color: var(--words); }
 .label.probably, .label.disagree { --b: var(--pale); --l: var(--strong); color: var(--words); }
 .label.sure:not(.disagree) { --b: var(--strong); --l: var(--strong); color: var(--on); }
-.verified { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.label + .verified { margin-top: 5px; }
-.label.big + .verified { margin: 0 0 0 10px; font-size: 18px; }
-td .label + .verified { margin-left: 8px; }
+/* The second half of a label. The strong color of the answer frames both. */
+.label.checked { padding-right: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+span.verified { display: inline-flex; align-items: center; align-self: stretch; gap: 5px; margin-left: 4px; padding: 4px 10px 4px 8px; color: var(--words); background: var(--pale); white-space: nowrap; }
+.big span.verified { gap: 7px; padding: 6px 16px 6px 12px; font-size: 20px; letter-spacing: -.01em; }
 .icon.burned_in { color: var(--fire); }
 .delivery { display: inline-flex; align-items: center; gap: 8px; }
 
@@ -140,6 +140,18 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 .prose code { font-size: 15px; overflow-wrap: anywhere; }
 .prose pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
 .prose pre code { overflow-wrap: normal; line-height: 1.5; }
+.prose h3 { margin-top: 10px; font-size: 20px; }
+.meanings { margin: 0; border-top: 1px solid var(--line); }
+.meanings > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.meanings dt { flex: 0 0 236px; }
+/* The same meaning for several labels: they stand side by side, above it. */
+.meanings .each { gap: 12px; padding: 18px 0; }
+.meanings .each dt { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.meanings dd { flex: 1 1 260px; margin: 0; }
+.kinds { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.kinds li { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; }
+.kinds .icon { width: 28px; height: 28px; }
+.kinds p { margin-top: 4px; font-size: 15px; color: var(--quiet); }
 .fields { width: 100%; border-collapse: collapse; }
 .fields th, .fields td { padding: 9px 12px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 .fields th { width: 116px; font-weight: 400; }
@@ -160,6 +172,19 @@ td form { margin: 0 !important; }
 /* The page has its own heading, and there is one server and one group. */
 .try .information-container, .try .scheme-container, .try .opblock-tag { display: none; }
 
+.choice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.changes { list-style: none; margin: 14px 0 20px; padding: 0; border-top: 2px solid var(--rule); }
+.changes li { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.changes .who { flex: 1 1 220px; min-width: 0; } .changes .who > * { display: block; }
+.changes .who strong { margin-top: 6px; color: var(--disagree-text); }
+.changes .what { flex: 2 1 340px; min-width: 0; display: grid; gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.changes .what span { display: block; }
+.changes .was { display: grid; grid-template-columns: 58px minmax(0, 1fr); } .changes .was > * { grid-column: 2; }
+.changes .was i { grid-column: 1; grid-row: 1; font-style: normal; color: var(--quiet); }
+fieldset { min-width: 0; padding: 16px 20px 20px; border: 1px solid var(--line); border-radius: 6px; }
+legend { padding: 0 8px; font-weight: 700; }
+.checks { display: flex; flex-wrap: wrap; gap: 0 22px; }
+
 .day { margin: 28px 0 12px; font-size: 22px; }
 .day:first-child { margin-top: 0; }
 
@@ -169,7 +194,7 @@ input, select { min-height: 48px; padding: 0 12px; font: inherit; color: var(--t
 input[type=checkbox] { min-height: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
 button, .button { display: inline-block; min-height: 48px; padding: 8px 22px; font: inherit; font-size: 17px; font-weight: 700; color: var(--action-text); background: var(--action); border: 2px solid var(--action); border-radius: 4px; cursor: pointer; text-decoration: none; }
 button.plain, .button.plain { color: var(--text); background: transparent; border-color: var(--rule); }
-button.small { min-height: 40px; padding: 4px 14px; font-size: 15px; }
+button.small, .button.small { min-height: 40px; padding: 4px 14px; font-size: 15px; }
 .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px 20px; align-items: end; }
 .form label { display: grid; gap: 4px; font-weight: 600; }
 .form label.check { display: flex; align-items: center; gap: 10px; min-height: 48px; }

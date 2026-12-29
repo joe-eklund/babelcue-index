@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from app import auth, numbers, sheet, store, view
 from app.config import get_settings
-from app.models import AdminLog, Change, Copy, News, Passkey, Report, Title
+from app.models import AdminLog, Change, Copy, News, Passkey, Report, SheetRow, Title
 from app.verdict import ANSWERS
 from app.web import Db, page, path_of
 
@@ -155,8 +155,11 @@ def overview(request: Request, s: Db):
         change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
         log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
                       .order_by(AdminLog.id.desc()).limit(30)).all(),
-        imported=s.scalar(select(AdminLog).where(AdminLog.action.startswith(sheet.IMPORT))
+        imported=s.scalar(select(AdminLog).where(or_(
+            AdminLog.action.startswith(sheet.IMPORT), AdminLog.action.startswith(sheet.CHECK)))
                           .order_by(AdminLog.id.desc()).limit(1)),
+        first=sheet.is_first(s),
+        waiting=s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
 
@@ -169,9 +172,33 @@ def import_sheet(s: Db):
         raise HTTPException(502, f"The sheet could not be read: {exc}") from exc
     if not result.entries:
         raise HTTPException(502, "The sheet is empty, so nothing was changed.")
-    sheet.save(s, result)
+    if sheet.is_first(s):
+        sheet.save(s, result)
+        s.commit()
+        return _back("/admin")
+    count = sheet.check(s, result)
+    store.log(s, f"{sheet.CHECK}: {count or 'no'} change{'' if count == 1 else 's'} to look at")
     s.commit()
-    return _back("/admin")
+    return _back("/admin/sheet")
+
+
+@private.get("/sheet")
+def sheet_changes(request: Request, s: Db):
+    changes, count = view.sheet_changes(s)
+    return page(request, "admin/sheet.html", changes=changes, count=count)
+
+
+@private.post("/sheet")
+def decide_sheet(s: Db, ids: Annotated[list[int], Form()], what: Annotated[str, Form()]):
+    if what == "use":
+        store.log(s, f"Used changes from the sheet: {sheet.use(s, ids)}")
+    elif what == "ignore":
+        count = sheet.ignore(s, ids)
+        store.log(s, f"Ignored {count} change{'' if count == 1 else 's'} in the sheet")
+    else:
+        raise HTTPException(422, "Choose whether to use or ignore the change.")
+    s.commit()
+    return _back("/admin/sheet")
 
 
 @private.post("/remove-sheet")
@@ -352,5 +379,89 @@ def remove_report(s: Db, report_id: int):
     s.delete(report)
     store.log(s, f"Removed a report about {_label(title)}")
     store.changed(s)
+    s.commit()
+    return _back(f"/admin/title/{title.id}")
+
+
+def _report(s: Db, report_id: int) -> Report:
+    report = s.get(Report, report_id)
+    if not report or report.source == "verified":
+        raise HTTPException(404)
+    return report
+
+
+def _words(value: str) -> list[str]:
+    return list(dict.fromkeys(w.strip()[:40] for w in value.split(",") if w.strip()))[:20]
+
+
+@private.get("/report/{report_id}")
+def correct_form(request: Request, s: Db, report_id: int):
+    report = _report(s, report_id)
+    return page(request, "admin/report.html", report=report, title=report.title, ANSWERS=ANSWERS,
+                MEDIA=[*MEDIA, "Blu-ray 3D"], copies=[*report.copies, None])  # one more to fill in
+
+
+@private.post("/report/{report_id}")
+def correct_report(
+    s: Db, report_id: int, answer: Annotated[str, Form()], delivery: Annotated[list[str], Form()],
+    regions: Annotated[list[str], Form()], edition: Annotated[list[str], Form()],
+    languages: Annotated[list[str], Form()], starts: Annotated[list[str], Form()],
+    media: Annotated[list[str], Form()] = [], drop: Annotated[list[int], Form()] = [],  # noqa: B006
+    season: Annotated[str, Form()] = "", episode: Annotated[str, Form()] = "",
+    checked: Annotated[bool, Form()] = False,
+):
+    """Puts a report right. One from the sheet stays one from the sheet."""
+    report = _report(s, report_id)
+    title = _title(s, report.title_id)
+    if answer not in ANSWERS or not set(delivery) <= {"", *view.DELIVERY}:
+        raise HTTPException(422, "Please choose an answer from the list.")
+    if len({len(x) for x in (delivery, regions, edition, languages, starts)}) != 1:
+        raise HTTPException(422, "The form is not complete.")
+    part = (None, None)
+    if title.kind == "series":
+        season, episode = season.strip(), episode.strip()
+        if not re.fullmatch(r"[0-9]{1,4}", season) or not re.fullmatch(r"[0-9]{0,3}", episode):
+            raise HTTPException(422, "Please enter the season and the episode as numbers.")
+        part = int(season), int(episode) if episode else None
+        if any(r is not report and r.source == report.source and (r.season, r.episode) == part
+               for r in title.reports):
+            raise HTTPException(422, "There is already a report about that episode. Correct that one.")
+    copies = []
+    for n, how in enumerate(delivery):
+        times = sheet.seconds(starts[n])
+        if starts[n].strip() and not times:
+            raise HTTPException(422, "Please enter times such as 0:58:44.")
+        facts = {"media": [m for m in [*MEDIA, "Blu-ray 3D"] if f"{n}:{m}" in media],
+                 "regions": _words(regions[n]), "delivery": how or None,
+                 "edition": edition[n].strip()[:80] or None,
+                 "languages": _words(languages[n]), "starts": times}
+        if n not in drop and any(facts.values()):
+            copies.append(Copy(**facts))
+    before = view.verdict_of(title).leaning
+    if report.source == "sheet" and not report.corrected_from:
+        report.corrected_from = {"season": report.season, "episode": report.episode}
+    report.answer, report.copies = answer, copies
+    report.season, report.episode = part
+    if checked:
+        _verify(s, title, *part, answer)
+    s.flush()
+    s.expire(title)
+    changed = before and view.verdict_of(title).leaning != before
+    what = "verified" if checked else "answer" if changed else "details"
+    store.news(s, title.id, what, before if what == "answer" else None)
+    whose = "the sheet" if report.source == "sheet" else "your report"
+    store.log(s, f"Corrected {whose} about {_label(title)}")
+    store.changed(s)
+    s.commit()
+    return _back(f"/admin/title/{title.id}")
+
+
+@private.post("/report/{report_id}/undo")
+def undo_correction(s: Db, report_id: int):
+    report = _report(s, report_id)
+    title = report.title
+    if not report.corrected_from or not sheet.undo_correction(s, report):
+        raise HTTPException(422, "The sheet no longer says anything about this.")
+    store.log(s, f"Undid the correction of {_label(title)}")
     s.commit()
     return _back(f"/admin/title/{title.id}")
