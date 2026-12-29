@@ -97,26 +97,14 @@ def about(request: Request, s: Db):
     return page(request, "about.html", totals=view.totals(s), size=len(export.current(s).packed))
 
 
+@router.get("/api")
+def api_page(request: Request, s: Db):
+    return page(request, "api.html", size=len(export.current(s).packed), DELIVERIES=view.DELIVERY)
+
+
 @router.get("/privacy")
 def privacy(request: Request):
     return page(request, "privacy.html")
-
-
-@router.get("/api/v1/titles.json")
-def download(request: Request, s: Db):
-    if wait := request.app.state.api_limit.wait(request.state.caller):
-        return Response('{"detail":"Too many requests"}', 429, {"Retry-After": str(wait)},
-                        "application/json")
-    file = export.current(s)
-    packed = "gzip" in request.headers.get("accept-encoding", "")
-    headers = {"ETag": f'W/"{file.etag}"', "Cache-Control": "public, max-age=900",
-               "Vary": "Accept-Encoding", "Access-Control-Allow-Origin": "*"}
-    asked = request.headers.get("if-none-match", "")
-    if asked.strip() == "*" or file.etag in re.findall(r'"([^"]*)"', asked):
-        return Response(status_code=304, headers=headers)
-    if packed:
-        headers["Content-Encoding"] = "gzip"
-    return Response(file.packed if packed else file.plain, 200, headers, "application/json")
 
 
 @router.get("/robots.txt")

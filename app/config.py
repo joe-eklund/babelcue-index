@@ -20,7 +20,8 @@ class Settings(BaseSettings):
 
     # Requests per IP address.
     pages_per_minute: int = Field(120, ge=1)
-    api_per_hour: int = Field(30, ge=1)
+    api_per_hour: int = Field(30, ge=1)  # downloads of the whole list
+    lookups_per_minute: int = Field(60, ge=1)
     sign_in_per_hour: int = Field(30, ge=1)
     session_days: int = Field(14, ge=1)
 

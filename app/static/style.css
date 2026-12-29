@@ -134,9 +134,14 @@ td small { display: block; font-size: 14px; color: var(--quiet); }
 .season h2 { margin-bottom: 14px; }
 .season h2 span { font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--quiet); margin-left: 8px; }
 .source { margin-top: 28px; color: var(--quiet); }
-.prose { max-width: 720px; display: grid; gap: 14px; }
+.prose { max-width: 720px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .prose h2 { margin-top: 24px; }
 .prose code { font-size: 15px; overflow-wrap: anywhere; }
+.prose pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
+.prose pre code { overflow-wrap: normal; line-height: 1.5; }
+.fields { width: 100%; border-collapse: collapse; }
+.fields th, .fields td { padding: 9px 12px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.fields th { width: 116px; font-weight: 400; }
 
 .tools { border-bottom: 1px solid var(--line); }
 .tools .wide { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 12px; padding-bottom: 12px; }

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from app import admin, db, web
+from app import admin, api, db, web
 from app.config import get_settings
 from app.limits import Limit, caller
 
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.page_limit = Limit(settings.pages_per_minute, 60)
     app.state.api_limit = Limit(settings.api_per_hour, 3600)
+    app.state.lookup_limit = Limit(settings.lookups_per_minute, 60)
     app.state.sign_in_limit = Limit(settings.sign_in_per_hour, 3600)
 
     @app.middleware("http")
@@ -40,7 +41,8 @@ def create_app() -> FastAPI:
         path = request.url.path
         request.state.caller = caller(request.client.host if request.client else "")
         if path == "/healthz":  # the server asks for this every 30 seconds
-            for limit in (app.state.page_limit, app.state.api_limit, app.state.sign_in_limit):
+            for limit in (app.state.page_limit, app.state.api_limit, app.state.lookup_limit,
+                          app.state.sign_in_limit):
                 limit.forget()
         free = path.startswith("/static/") or path == "/healthz"
         if not free and (wait := app.state.page_limit.wait(request.state.caller)):
@@ -52,6 +54,9 @@ def create_app() -> FastAPI:
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
+        if path.startswith("/api/"):  # other websites may use it too
+            response.headers["Access-Control-Allow-Origin"] = "*"
+            response.headers["Access-Control-Expose-Headers"] = "ETag, Retry-After"
         if path.startswith("/static/"):
             response.headers["Cache-Control"] = "public, max-age=3600"
         elif path.startswith("/admin") or "cache-control" not in response.headers:
@@ -65,7 +70,8 @@ def create_app() -> FastAPI:
         if exc.status_code == 303:
             return PlainTextResponse("", 303, exc.headers)
         said = exc.detail if exc.detail != "Not Found" else MESSAGES[404]
-        if request.headers.get("content-type", "").startswith("application/json"):
+        if (request.url.path.startswith("/api/")
+                or request.headers.get("content-type", "").startswith("application/json")):
             return JSONResponse({"detail": said}, exc.status_code, exc.headers)
         response = web.page(request, "error.html", exc.status_code, message=said)
         response.headers.update(exc.headers or {})
@@ -73,10 +79,14 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith("/api/"):
+            wrong = sorted({str(e["loc"][1]) for e in exc.errors() if len(e["loc"]) > 1})
+            return JSONResponse({"detail": f"Not a valid value: {', '.join(wrong)}"}, 422)
         return web.page(request, "error.html", 422, message="Something in this request is missing or wrong.")
 
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), "static")
     app.include_router(web.router)
+    app.include_router(api.router)
     app.include_router(admin.public)
     app.include_router(admin.private)
     return app

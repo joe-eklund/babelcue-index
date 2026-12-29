@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}API: Babelcue Index{% endblock %}
+{% block description %}How to download the data of Babelcue Index or look up a title from your own tools.{% endblock %}
+{% block head %}<div class="wide head"><h1>API</h1><p>Free, without an account or a key</p></div>{% endblock %}
+{% set root = settings().origin ~ '/api/v1' %}
+{% block main %}
+<div class="wide section"><div class="prose">
+<p>There are three addresses. All of them answer <code>GET</code> requests with JSON.</p>
+
+<h2>Look up a title</h2>
+<pre tabindex="0"><code>{{ root }}/search?q=dune&amp;year=2021</code></pre>
+<p>The best matches come first, 50 on a page. Small typing slips are fine, so check the name and year of what you get. Everything here is optional:</p>
+<table class="fields"><tbody>
+<tr><th scope="row"><code>q</code></th><td>The name, or part of it</td></tr>
+<tr><th scope="row"><code>year</code></th><td>The year of a movie. Most shows are listed without one.</td></tr>
+<tr><th scope="row"><code>kind</code></th><td><code>movie</code> or <code>series</code></td></tr>
+<tr><th scope="row"><code>status</code></th><td><code>needed</code>, <code>optional</code>, <code>not_needed</code> or <code>disagree</code>. Repeat it to allow several.</td></tr>
+<tr><th scope="row"><code>subtitles</code></th><td>{% for code in DELIVERIES %}<code>{{ code }}</code>{{ ', ' if loop.revindex > 2 else ' or ' if loop.revindex == 2 }}{% endfor %}. Repeat it to allow several.</td></tr>
+<tr><th scope="row"><code>verified</code></th><td><code>true</code> for only what has been verified</td></tr>
+<tr><th scope="row"><code>page</code></th><td>The page of results, from 1</td></tr>
+</tbody></table>
+<p>The answer has <code>count</code>, <code>page</code>, <code>pages</code> and the list <code>titles</code>.</p>
+
+<h2>Get one title</h2>
+<pre tabindex="0"><code>{{ root }}/titles/2</code></pre>
+<p>The number is the <code>id</code> from a search or the download. The page for people is at <code>/title/2</code>.</p>
+
+<h2>Download everything</h2>
+<pre tabindex="0"><code>curl --compressed {{ root }}/titles.json</code></pre>
+<p>One file of about {{ (size / 1024)|round|int }} KB. If you check many titles, use this and compare on your own computer: it is faster, and nobody learns what you have. The list is in <code>titles</code>, and <code>updated</code> says when it last changed.</p>
+<p>Once a day is enough. Send the <code>ETag</code> of your last copy as <code>If-None-Match</code>, and the answer is an empty 304 if nothing has changed.</p>
+
+<h2>What a title looks like</h2>
+<pre tabindex="0"><code>{
+  "id": 2,
+  "kind": "movie",
+  "name": "2 Guns",
+  "year": 2013,
+  "verdict": "single",
+  "leaning": "needed",
+  "reports": 1,
+  "starts": [543, 562],
+  "copies": [
+    {"media": ["Blu-ray"], "regions": ["US"], "subtitles": "forced", "starts": [543]},
+    {"media": ["Blu-ray"], "regions": ["US"], "subtitles": "burned_in", "starts": [562]}
+  ]
+}</code></pre>
+<p>What is not known, or does not apply, is left out.</p>
+<table class="fields"><tbody>
+<tr><th scope="row"><code>also</code></th><td>Other names for it, in lower case and without punctuation</td></tr>
+<tr><th scope="row"><code>verdict</code></th><td>The label on the website: <code>needed</code>, <code>optional</code> or <code>not_needed</code>, the same with <code>probably_</code> in front, <code>single</code> for one unconfirmed report, or <code>disagree</code></td></tr>
+<tr><th scope="row"><code>leaning</code></th><td>What most reports say: <code>needed</code>, <code>optional</code> or <code>not_needed</code>. Left out if they disagree.</td></tr>
+<tr><th scope="row"><code>reports</code></th><td>How many reports there are</td></tr>
+<tr><th scope="row"><code>verified</code></th><td><code>true</code> if the person who runs this website has checked it</td></tr>
+<tr><th scope="row"><code>languages</code></th><td>Which other languages are spoken</td></tr>
+<tr><th scope="row"><code>starts</code></th><td>When another language is heard, in seconds from the start</td></tr>
+<tr><th scope="row"><code>copies</code></th><td>What is known about single copies. <code>subtitles</code> is <code>separate</code> for a track of its own, <code>forced</code> for a track marked as forced, <code>burned_in</code> for part of the picture, or <code>missing</code>.</td></tr>
+<tr><th scope="row"><code>parts</code></th><td>Only for shows: a list with <code>season</code>, <code>episode</code> and the facts above for each. Without <code>episode</code>, it is about the whole season.</td></tr>
+</tbody></table>
+<p>New fields can be added at any time, so ignore those you don’t know. If a field ever has to change or go, the new version gets a new address.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li><b>Lookups:</b> {{ settings().lookups_per_minute }} a minute for each IP address.</li>
+<li><b>Download:</b> {{ settings().api_per_hour }} at once, then one more every {{ (60 / settings().api_per_hour)|round|int }} minutes.</li>
+</ul>
+<p>Beyond that you get status 429. Wait for the number of seconds in <code>Retry-After</code>, then try again. Lookups are <a href="/privacy">not saved</a>.</p>
+<p>The data can be wrong or incomplete: see <a href="/about#use">Using this data</a>. Questions? <a href="/about#contact">Get in touch</a>.</p>
+</div></div>
+{% endblock %}

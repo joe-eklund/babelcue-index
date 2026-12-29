@@ -43,6 +43,7 @@ class Facts:
     status: str
     verified: bool
     deliveries: frozenset[str]
+    year: int | None
 
 
 @dataclass(frozen=True)
@@ -51,10 +52,12 @@ class Filters:
     status: tuple[str, ...] = ()
     delivery: tuple[str, ...] = ()
     verified: bool = False
+    year: int | None = None
 
     def allow(self, f: Facts, but: str = "") -> bool:
         """Whether a title fits. `but` names one filter to leave out."""
-        return ((but == "kind" or not self.kind or f.kind == self.kind)
+        return ((self.year is None or f.year == self.year)
+                and (but == "kind" or not self.kind or f.kind == self.kind)
                 and (but == "status" or not self.status or f.status in self.status)
                 and (but == "delivery" or not self.delivery or not f.deliveries.isdisjoint(self.delivery))
                 and (but == "verified" or not self.verified or f.verified))
@@ -164,7 +167,7 @@ def facts(s: Session) -> dict[int, Facts]:
                 verdict = verdict_of(title)
                 copies = [c for r in title.reports for c in r.copies]
                 found[title.id] = Facts(title.kind, verdict.leaning or "disagree", verdict.verified,
-                                        frozenset(deliveries_of(copies)))
+                                        frozenset(deliveries_of(copies)), title.year)
             _facts = number, found
         return _facts[1]
 

@@ -41,7 +41,10 @@ def test_download(client, data):
     abyss = titles["The Abyss", 1989]
     assert {k: abyss[k] for k in abyss if k != "id"} == {
         "kind": "movie", "name": "The Abyss", "year": 1989, "verdict": "single", "leaning": "needed",
-        "reports": 1, "languages": ["Russian"], "starts": [190, 3600, 4345], "copies": 2, "burned_in": 1}
+        "reports": 1, "languages": ["Russian"], "starts": [190, 3600, 4345], "copies": abyss["copies"]}
+    first, second = abyss["copies"]
+    assert (first["media"], first["regions"], first["subtitles"]) == (["Blu-ray"], ["US"], "burned_in")
+    assert (second["edition"], second["subtitles"]) == ("Extended Cut", "separate")
     assert titles["Bastille Day", 2016]["also"] == ["the take"]
     assert [(p["season"], p.get("episode")) for p in titles["Angel", 1999]["parts"]] == [(3, 7), (3, 12)]
 
@@ -54,6 +57,43 @@ def test_download(client, data):
     data.commit()
     new = client.get("/api/v1/titles.json", headers={"If-None-Match": etag})
     assert new.status_code == 200 and len(new.json()["titles"]) == len(titles) - 1
+
+
+def test_lookup(client, data):
+    def names(address):
+        return [t["name"] for t in client.get("/api/v1/search?" + address).json()["titles"]]
+
+    assert names("q=dune&year=2021") == ["Dune"] and names("q=dune&year=1984") == []
+    assert names("subtitles=burned_in&kind=movie") == ["The Abyss"] == names("q=abyss&status=needed")
+    assert set(names("subtitles=burned_in&subtitles=separate&status=needed")) >= {"The Abyss", "The 100"}
+    assert names("verified=true") == []
+    reply = client.get("/api/v1/search?q=abyss")
+    assert reply.headers["access-control-allow-origin"] == "*"
+    found = reply.json()
+    assert (found["count"], found["page"], found["pages"]) == (1, 1, 1)
+    one = client.get(f"/api/v1/titles/{found['titles'][0]['id']}").json()
+    # A lookup and the download say the same.
+    everything = client.get("/api/v1/titles.json").json()["titles"]
+    assert one == found["titles"][0] == next(t for t in everything if t["name"] == "The Abyss")
+    assert {c["subtitles"] for c in one["copies"]} == {"burned_in", "separate"}
+
+
+def test_lookup_mistakes(client, data):
+    reply = client.get("/api/v1/search?kind=film&year=x")
+    assert (reply.status_code, reply.json()) == (422, {"detail": "Not a valid value: kind, year"})
+    dune = store.find(data, "movie", "Dune", 2021)
+    dune.hidden = True
+    data.commit()
+    for number in (dune.id, 99999):
+        assert client.get(f"/api/v1/titles/{number}").json() == {"detail": "There is no title with this number."}
+    assert client.get("/api/v1/titles/0").status_code == 422
+
+
+def test_lookups_are_limited(client, data):
+    replies = [client.get("/api/v1/titles/1") for _ in range(61)]
+    assert [r.status_code for r in replies] == [200] * 60 + [429]
+    assert replies[-1].json() == {"detail": "Too many requests"} and "retry-after" in replies[-1].headers
+    assert client.get("/api/v1/titles.json").status_code == client.get("/").status_code == 200
 
 
 def test_download_is_limited(client, data):
@@ -174,7 +214,7 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
         seen, problems = [], []
         page.on("request", lambda r, seen=seen: seen.append(r.url))
         page.on("console", lambda m, p=problems: p.append(m.text) if m.type in ("error", "warning") else None)
-        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", *titles]:
+        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", "/api", *titles]:
             page.goto(site + address)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)

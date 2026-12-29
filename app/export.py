@@ -1,4 +1,8 @@
-"""The daily download: everything the Index knows, as one file that is the same for all."""
+"""What the API says about titles, and the daily download: all of them in one file, the same for all.
+
+The /api page (app/templates/api.html) describes every field. Others build on them: add fields,
+but do not change or remove any without a new version of the address.
+"""
 
 import gzip
 import hashlib
@@ -10,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.models import Alias, Change, Report, Title
+from app.models import Alias, Change, Copy, Report, Title
 from app.view import about, languages_of
 
 FORMAT = 1
@@ -28,21 +32,24 @@ _lock = Lock()
 _file: File | None = None
 
 
+def _copy(copy: Copy) -> dict:
+    facts = {"media": copy.media, "regions": copy.regions, "edition": copy.edition,
+             "subtitles": copy.delivery, "languages": copy.languages, "starts": copy.starts}
+    return {k: v for k, v in facts.items() if v}
+
+
 def _about(reports: list[Report]) -> dict:
     verdict = about(reports)
     copies = [c for r in reports for c in r.copies]
-    known = [c.delivery for c in copies if c.delivery]
     facts = {
         "verdict": verdict.code, "leaning": verdict.leaning, "reports": verdict.reports,
-        "verified": verdict.verified,
-        "languages": languages_of(copies), "starts": sorted({t for c in copies for t in c.starts}),
-        # On how many of the known copies they are part of the picture: nothing is missing there.
-        "copies": len(known), "burned_in": known.count("burned_in"),
+        "verified": verdict.verified, "languages": languages_of(copies),
+        "starts": sorted({t for c in copies for t in c.starts}), "copies": [_copy(c) for c in copies],
     }
     return {k: v for k, v in facts.items() if v}
 
 
-def _title(title: Title, others: list[str]) -> dict:
+def entry(title: Title, others: list[str]) -> dict:
     facts = {"id": title.id, "kind": title.kind, "name": title.name, "year": title.year,
              "also": others}
     facts = {k: v for k, v in facts.items() if v is not None and v != []}
@@ -57,17 +64,23 @@ def _title(title: Title, others: list[str]) -> dict:
         | _about(reports) for (season, episode), reports in ordered]}
 
 
-def build(s: Session, change: Change | None) -> File:
+def other_names(s: Session, ids: list[int] | None = None) -> dict[int, list[str]]:
+    query = select(Alias.title_id, Alias.key).order_by(Alias.id)
     others: dict[int, list[str]] = {}
-    for title_id, name in s.execute(select(Alias.title_id, Alias.key).order_by(Alias.id)):
+    for title_id, name in s.execute(query if ids is None else query.where(Alias.title_id.in_(ids))):
         others.setdefault(title_id, []).append(name)
+    return others
+
+
+def build(s: Session, change: Change | None) -> File:
+    others = other_names(s)
     titles = s.scalars(select(Title).where(~Title.hidden, Title.reports.any()).order_by(Title.id)
                        .options(selectinload(Title.reports).selectinload(Report.copies)))
     plain = json.dumps({
         "format": FORMAT,
         "updated": change.at.isoformat(timespec="seconds") if change else None,
         "about": get_settings().origin + "/about",
-        "titles": [_title(t, others.get(t.id, [])) for t in titles],
+        "titles": [entry(t, others.get(t.id, [])) for t in titles],
     }, ensure_ascii=False, separators=(",", ":")).encode()
     return File(change.number if change else 0, hashlib.sha256(plain).hexdigest()[:32], plain,
                 gzip.compress(plain, 6, mtime=0))
