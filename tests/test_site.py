@@ -24,7 +24,7 @@ def test_pages(client, data):
     reply = client.get(f"/title/{abyss.id}")
     assert (reply.status_code, reply.headers["location"]) == (301, path_of(abyss))
     text = client.get(path_of(abyss)).text
-    assert "Burned into the picture" in text and "1:12:25" in text and "community sheet" in text
+    assert "Burned in" in text and "1:12:25" in text and "community sheet" in text
     assert "/admin" not in text
     show = client.get(path_of(store.find(data, "series", "Angel", 1999))).text
     assert "Season 3" in show and "2 episodes listed" in show and "0:15:26" in show
@@ -289,7 +289,7 @@ def test_privacy(client):
 def test_filter_links(client, data):
     text = client.get("/search?q=a&status=needed&delivery=burned_in&status=made-up").text
     assert "The Abyss" in text and "12 Angry Men" not in text
-    assert 'aria-label="Burned into the picture"' in text and 'aria-label="Subtitle track"' in text
+    assert 'aria-label="Burned in"' in text and 'aria-label="Subtitle track"' in text
     assert 'href="/search?q=a&amp;status=needed&amp;delivery=burned_in&amp;delivery=track"' in text
     assert 'href="/search?q=a&amp;delivery=burned_in"' in text  # switches "needed" off
     assert "Clear filters" in text and "made-up" not in text

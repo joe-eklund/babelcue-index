@@ -15,7 +15,7 @@ from app.models import Alias, Change, Copy, News, Report, SheetRow, Title, way
 from app.names import key
 from app.verdict import ANSWERS, NONE, Verdict, decide
 
-DELIVERY = {"track": "Subtitle track", "burned_in": "Burned into the picture", "missing": "Missing"}
+DELIVERY = {"track": "Subtitle track", "burned_in": "Burned in", "missing": "Missing"}
 STATUS = ANSWERS | {"disagree": "People disagree"}
 PAGE = 50
 

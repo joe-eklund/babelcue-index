@@ -52,7 +52,7 @@ def test_nothing_changes_before_the_admin_decides(look, signed_in, s):
     assert {n: c.what for n, c in changes.items()} == {"Up": "changed", "New": "new", "Gone": "gone"}
     assert (changes["Up"].parts[0].old, changes["Up"].parts[0].new) == (
         ["Needed: US Blu-ray; Subtitle track; Spanish; 0:10:00"],
-        ["Needed: US Blu-ray; Burned into the picture; Spanish; 0:10:00"])
+        ["Needed: US Blu-ray; Burned in; Spanish; 0:10:00"])
     assert before == [(r.title_id, r.answer) for r in s.scalars(select(Report).order_by(Report.id))]
     assert "3 changes are waiting" in signed_in.get("/admin").text and "Remove" in signed_in.get("/admin/sheet").text
 
