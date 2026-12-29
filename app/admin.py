@@ -6,12 +6,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app import auth, numbers, sheet, store, view
 from app.config import get_settings
-from app.models import AdminLog, Change, Copy, Passkey, Report, Title
+from app.models import AdminLog, Change, Copy, News, Passkey, Report, Title
 from app.verdict import ANSWERS
 from app.web import Db, page, path_of
 
@@ -151,6 +151,8 @@ def overview(request: Request, s: Db):
         change=s.get(Change, 1), passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
         log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
                       .order_by(AdminLog.id.desc()).limit(30)).all(),
+        imported=s.scalar(select(AdminLog).where(AdminLog.action.startswith(sheet.IMPORT))
+                          .order_by(AdminLog.id.desc()).limit(1)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
 
@@ -251,6 +253,7 @@ def add_report(
     starts: Annotated[str, Form()] = "", checked: Annotated[bool, Form()] = False,
 ):
     title = _title(s, title_id)
+    new, before = not title.reports, view.verdict_of(title).leaning
     if answer not in ANSWERS or delivery not in ("", *view.DELIVERY):
         raise HTTPException(422, "Please choose an answer from the list.")
     parts: list[tuple[int | None, int | None]] = [(None, None)]
@@ -280,6 +283,11 @@ def add_report(
             _verify(s, title, number, episode, answer)
     store.log(s, f"Reported {ANSWERS[answer].lower()} for {_label(title)}"
               + (f", season {season}" if title.kind == "series" else ""))
+    s.flush()
+    s.expire(title)
+    now = view.verdict_of(_title(s, title_id)).leaning
+    what = "added" if new else "verified" if checked else "answer" if before != now else "details"
+    store.news(s, title_id, what, before if what == "answer" else None)
     store.changed(s)
     s.commit()
     return _back(f"/admin/title/{title.id}")
@@ -320,6 +328,10 @@ def verify(request: Request, s: Db, title_id: int, answer: Annotated[str, Form()
             done += 1
     if not done:
         raise HTTPException(422, "The reports disagree, so please choose which answer is right.")
+    if undo:
+        s.execute(delete(News).where(News.title_id == title.id, News.what == "verified"))
+    else:
+        store.news(s, title.id, "verified")
     what = _label(title) + (f", {done} episode{'s' if done > 1 else ''}" if title.kind == "series" else "")
     store.log(s, f"{'No longer verified' if undo else 'Verified'}: {what}")
     store.changed(s)

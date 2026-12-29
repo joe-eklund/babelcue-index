@@ -1,10 +1,10 @@
 """Changes to the data. Everything that writes goes through here."""
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import AdminLog, Alias, Change, Copy, Report, Title
+from app.models import AdminLog, Alias, Change, Copy, News, Report, Title
 from app.names import key
 
 
@@ -16,6 +16,18 @@ def changed(s: Session) -> None:
 
 def log(s: Session, action: str) -> None:
     s.add(AdminLog(action=action))
+
+
+def news(s: Session, title_id: int, what: str, before: str | None = None) -> None:
+    """Several changes to a title within a day are shown as one."""
+    last = s.scalar(select(News).where(
+        News.title_id == title_id, News.at > func.now() - text("interval '1 day'")).order_by(News.id.desc()))
+    if not last:
+        s.add(News(title_id=title_id, what=what, before=before))
+        return
+    last.at = func.now()
+    if last.what != "added" and not (what == "details" and last.what != "details"):
+        last.what, last.before = what, before
 
 
 BACKUP = "Saved a backup"

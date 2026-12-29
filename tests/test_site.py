@@ -238,7 +238,7 @@ def test_pages_fit_and_load_only_from_here(site, data, browser, scheme):
         seen, problems = [], []
         page.on("request", lambda r, seen=seen: seen.append(r.url))
         page.on("console", lambda m, p=problems: p.append(m.text) if m.type in ("error", "warning") else None)
-        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", "/api", "/api/try", *titles]:
+        for address in ["/", "/search", "/search?q=abyss", "/search?status=needed&delivery=burned_in", "/about", "/privacy", "/recent", "/api", "/api/try", *titles]:
             page.goto(site + address)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (address, width)
         assert not problems and all(re.match(site, url) for url in seen)

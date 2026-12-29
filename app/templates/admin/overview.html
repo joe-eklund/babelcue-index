@@ -7,6 +7,7 @@
 {% if hidden %}<p class="source">Hidden: {% for t in hidden %}<a href="/admin/title/{{ t.id }}">{{ t.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</section>
 <section><h2>IMDb and TMDB numbers</h2><p>{{ "{:,}".format(unclear) }} {{ "title needs" if unclear == 1 else "titles need" }} your help, because Wikidata has no clear match.</p><p class="actions"><a class="button plain" href="/admin/numbers">Show them</a></p></section>
 <section><h2>Community sheet</h2><p>{{ '{:,}'.format(sources.get('sheet', 0)) }} reports come from the sheet, {{ '{:,}'.format(sources.get('admin', 0)) }} from you. You have verified {{ '{:,}'.format(sources.get('verified', 0)) }}. Importing replaces only those from the sheet. Your own reports, what you verified and corrected names stay.</p>
+{% if imported %}<p><b>Last import, {{ imported.at.strftime("%B %-d, %Y at %H:%M") }} UTC:</b> {{ imported.action.partition(": ")[2] or imported.action }} <a href="/recent">See what changed</a></p>{% endif %}
 <div class="actions"><form method="post" action="/admin/import"><button>Import the sheet again</button></form>
 <details><summary class="button plain">Remove the sheet’s data</summary><form method="post" action="/admin/remove-sheet"><p class="actions"><button>Yes, remove all of it</button></p></form></details></div></section>
 <section><h2>Backups</h2><p>{{ "Last saved on " ~ backup.strftime("%B %-d, %Y at %H:%M") ~ " UTC." if backup else "None saved yet." }}{% if backup and late %} <b>That is too long ago: please check the server.</b>{% endif %}</p></section>

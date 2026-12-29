@@ -238,7 +238,41 @@ def _tidy(s: Session) -> None:
         Title.numbers_from.is_distinct_from("admin")))
 
 
+IMPORT = "Imported the community sheet"
+
+
+def _said(s: Session) -> dict[int, tuple[frozenset, frozenset]]:
+    """What the sheet says about each title: the answers, and the details about copies."""
+    answers, details = defaultdict(set), defaultdict(set)
+    for r in s.scalars(select(Report).where(Report.source == "sheet")):
+        answers[r.title_id].add((r.season, r.episode, r.answer))
+        details[r.title_id] |= {
+            (r.season, r.episode, *map(tuple, (c.media, c.regions, c.languages, c.starts)),
+             c.delivery, c.edition) for c in r.copies}
+    return {i: (frozenset(a), frozenset(details[i])) for i, a in answers.items()}
+
+
+def _compare(s: Session, before: dict, after: dict, own: set[int]) -> str:
+    """Notes what is new, and sums it up for the admin."""
+    count = Counter()
+    for i, (answers, details) in after.items():
+        if i not in before:
+            store.news(s, i, "details" if i in own else "added")
+            count["new"] += 1
+        elif (answers, details) != before[i]:
+            old = {a for *_, a in before[i][0]}
+            if len(old) == 1 and old != {a for *_, a in answers}:
+                store.news(s, i, "answer", *old)
+            else:
+                store.news(s, i, "details")
+            count["updated"] += 1
+    return f"{count['new']} new, {count['updated']} updated"
+
+
 def save(s: Session, result: Result) -> Counter:
+    before = _said(s)
+    own = set(s.scalars(select(Report.title_id).where(Report.source != "sheet")))
+    names = dict(s.execute(select(Title.id, Title.name)).all())
     s.execute(delete(Report).where(Report.source == "sheet"))
     s.expire_all()
     for e in result.entries:
@@ -252,9 +286,15 @@ def save(s: Session, result: Result) -> Counter:
             select(Report.title_id).where(Report.source == "sheet").group_by(Report.title_id)
             .having(func.count() > 1)), Title.kind == "movie")).all():
         store.one_from_sheet(s, title)
+    after = _said(s)
+    changes = _compare(s, before, after, own) if before else "the first import"
+    gone = sorted(names[i] for i in before.keys() - after.keys() if i in names)
+    if gone:
+        changes += f", {len(gone)} no longer listed ({', '.join(gone[:10])}{', …' if len(gone) > 10 else ''})"
+    s.flush()
     _tidy(s)  # only now, so that a title still in the sheet keeps its id and its numbers
     store.changed(s)
     counts = Counter(e.answer for e in result.entries)
-    store.log(s, f"Imported the community sheet: {len(result.entries)} reports, "
-                 f"{len(result.skipped)} rows left out")
+    store.log(s, f"{IMPORT}: {changes}. {len(result.entries)} reports, "
+                 f"{len(result.skipped)} rows left out.")
     return counts

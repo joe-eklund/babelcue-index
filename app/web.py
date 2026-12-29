@@ -42,7 +42,15 @@ def page(request: Request, name: str, status: int = 200, **values) -> Response:
 
 @router.get("/")
 def home(request: Request, s: Db):
-    return page(request, "home.html", rows=view.recent(s), totals=view.totals(s))
+    days, _ = view.news(s, count=8)
+    news = [r for _, rows in days for r in rows]
+    return page(request, "home.html", rows=news or view.recent(s), news=bool(news), totals=view.totals(s))
+
+
+@router.get("/recent")
+def recent(request: Request, s: Db, number: Annotated[int, Query(alias="page", ge=1, le=10_000)] = 1):
+    days, count = view.news(s, number)
+    return page(request, "recent.html", days=days, number=number, pages=-(-count // view.PAGE))
 
 
 def _picked(values: list[str], known: dict[str, str]) -> tuple[str, ...]:

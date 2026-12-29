@@ -25,9 +25,9 @@
 {% endblock %}
 {% block main %}
 <section class="wide section">
-<h2>Recent movies</h2>
+<h2>{{ 'Recently added and updated' if news else 'Recent movies' }}</h2>
 {% if rows %}{{ parts.rows(rows) }}
-<p class="pages"><a href="/search">Browse all {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows</a></p>
+<p class="pages">{% if news %}<a href="/recent">Show more changes</a>{% endif %}<a href="/search">Browse all {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows</a></p>
 {% else %}<p>Nothing is listed yet.</p>{% endif %}
 </section>
 <section class="dark">

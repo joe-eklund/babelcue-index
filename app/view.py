@@ -3,17 +3,18 @@
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
+from datetime import UTC, date
 from threading import Lock
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.models import Alias, Change, Copy, Report, Title
+from app.models import Alias, Change, Copy, News, Report, Title
 from app.names import key
 from app.verdict import ANSWERS, NONE, Verdict, decide
 
-DELIVERY = {"separate": "Separate track", "forced": "Marked as forced",
+DELIVERY = {"separate": "Separate track", "forced": "Within a full track",
             "burned_in": "Burned into the picture", "missing": "Missing"}
 STATUS = ANSWERS | {"disagree": "People disagree"}
 PAGE = 50
@@ -224,6 +225,22 @@ def recent(s: Session, count: int = 8) -> list[Row]:
     query = _visible().where(Title.id.in_(told), Title.year.is_not(None)).order_by(
         newest.desc(), Title.year.desc(), Title.key)
     return [row(t) for t in s.scalars(query.limit(count))]
+
+
+def news(s: Session, page: int = 1, count: int = PAGE) -> tuple[list[tuple[date, list[Row]]], int]:
+    """What was added or updated, by day, and how many entries there are."""
+    listed = select(News).join(Title).where(~Title.hidden, Title.reports.any())
+    total = s.scalar(select(func.count()).select_from(listed.subquery()))
+    days: dict[date, list[Row]] = {}
+    for entry in s.scalars(listed.order_by(News.at.desc(), Title.key, News.id).offset((page - 1) * count)
+                           .limit(count).options(selectinload(News.title).selectinload(Title.reports)
+                                                 .selectinload(Report.copies))):
+        shown = row(entry.title)
+        old = f"Was {ANSWERS[entry.before].lower()} before" if entry.before else "New status"
+        shown.note = {"added": "Added", "answer": old, "details": "New details",
+                      "verified": "Now verified"}[entry.what]
+        days.setdefault(entry.at.astimezone(UTC).date(), []).append(shown)
+    return list(days.items()), total
 
 
 def one(s: Session, title_id: int) -> Title | None:

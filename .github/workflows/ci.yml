@@ -45,9 +45,12 @@ jobs:
             echo "::warning::The image was not built: this repository has no Docker Hub secrets."
             exit 0
           fi
+          failed=
           for registry in dhi.io docker.io; do
-            echo "$DOCKERHUB_TOKEN" | docker login "$registry" -u "$DOCKERHUB_USERNAME" --password-stdin
+            echo "$DOCKERHUB_TOKEN" | docker login "$registry" -u "$DOCKERHUB_USERNAME" --password-stdin ||
+              { echo "::error::$registry refused the Docker Hub secrets."; failed=1; }
           done
+          [ -z "$failed" ]
           echo "ok=true" >> "$GITHUB_OUTPUT"
       - if: steps.login.outputs.ok
         uses: actions/checkout@v7

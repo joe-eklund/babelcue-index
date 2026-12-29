@@ -107,6 +107,20 @@ class Copy(Base):
     starts: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")  # seconds
 
 
+class News(Base):
+    """What the page of recent changes shows. The first import is not news."""
+
+    __tablename__ = "news"
+    __table_args__ = (
+        CheckConstraint("what IN ('added', 'answer', 'details', 'verified')", name="news_what"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title_id: Mapped[int] = mapped_column(ForeignKey("title.id", ondelete="CASCADE"), index=True)
+    at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    what: Mapped[str]
+    before: Mapped[str | None]  # the earlier answer, if that changed
+    title: Mapped[Title] = relationship()
+
+
 class Change(Base):
     """One row that counts up with every change to the data, so the download knows its age."""
 

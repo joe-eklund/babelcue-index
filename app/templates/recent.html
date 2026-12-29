@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% import 'parts.html' as parts with context %}
+{% block title %}Recently added and updated: Babelcue Index{% endblock %}
+{% block description %}Which movies and shows are new in Babelcue Index, and what changed.{% endblock %}
+{% block head %}<div class="wide head"><h1>Recently added and updated</h1></div>{% endblock %}
+{% block main %}
+<section class="wide section">
+{% for day, rows in days %}<h2 class="day">{{ day.strftime('%B %-d, %Y') }}</h2>
+{{ parts.rows(rows) }}
+{% else %}<p>Nothing has changed since the list was started. <a href="/search">Browse all titles</a></p>{% endfor %}
+{% if pages > 1 %}<nav class="pages" aria-label="Pages"><span>{% if number > 1 %}<a href="?page={{ number - 1 }}">Previous</a>{% endif %}</span><span class="quiet">Page {{ number }} of {{ pages }}</span><span>{% if number < pages %}<a href="?page={{ number + 1 }}">Next</a>{% endif %}</span></nav>{% endif %}
+</section>
+{% endblock %}

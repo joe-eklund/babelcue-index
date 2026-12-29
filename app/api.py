@@ -105,7 +105,8 @@ def search(
         "Movies and shows are numbered separately, so set `kind` too"))] = None,
     kind: Literal["movie", "series"] | None = None,
     status: Annotated[list[Literal["needed", "optional", "not_needed", "disagree"]], Query()] = [],  # noqa: B006
-    subtitles: Annotated[list[Subtitles], Query(description="How a copy has them")] = [],  # noqa: B006
+    subtitles: Annotated[list[Subtitles], Query(description=(
+        "How a copy has them. `forced` is for lines marked as forced within the full track."))] = [],  # noqa: B006
     verified: Annotated[bool, Query(description="Only what has been verified")] = False,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ):

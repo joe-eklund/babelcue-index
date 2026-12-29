@@ -159,6 +159,9 @@ td form { margin: 0 !important; }
 /* The page has its own heading, and there is one server and one group. */
 .try .information-container, .try .scheme-container, .try .opblock-tag { display: none; }
 
+.day { margin: 28px 0 12px; font-size: 22px; }
+.day:first-child { margin-top: 0; }
+
 /* Forms */
 input, select { min-height: 48px; padding: 0 12px; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--rule); border-radius: 4px; max-width: 100%; }
 ::placeholder { color: var(--quiet); opacity: 1; }
@@ -184,6 +187,8 @@ footer p { flex: 1 1 340px; padding: 10px 0; }
   .filters > div { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding: 0 20px 4px 0; }
   .filters b { flex-basis: auto; }
   .chip { flex: none; }
+  .rows .name { flex-basis: 100%; }
+  .rows .ways:empty { display: none; }
   .rows .ways { flex-basis: auto; }
   .top nav { gap: 0 20px; padding-top: 12px; }
   .top nav a.logo { order: -2; flex: 1 0 calc(100% - 70px); }
