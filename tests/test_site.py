@@ -91,6 +91,13 @@ def test_try_page(site, data, browser):
     page.get_by_placeholder("q", exact=True).fill("abyss")
     page.get_by_role("button", name="Execute").click()
     page.get_by_text('"name": "The Abyss"').first.wait_for()
+    for name in ("Look up titles", "Get one title", "Download everything"):  # at once, before all is read
+        page.goto(site + "/api/try")
+        page.get_by_text(name).click()
+        if name == "Get one title":
+            page.get_by_placeholder("title_id").fill("1")
+        page.get_by_role("button", name="Execute").click()
+        page.locator(".live-responses-table").wait_for()
     assert not problems and all(u.startswith((site, "data:")) for u in seen)
     page.close()
 

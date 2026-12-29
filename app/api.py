@@ -13,7 +13,10 @@ from app.config import get_settings
 from app.models import Title
 from app.web import Db
 
-router = APIRouter(prefix="/api/v1")
+# Swagger UI uses names of this form until it has read ours. If they are the same, pressing Execute
+# very quickly works too.
+router = APIRouter(prefix="/api/v1", generate_unique_id_function=lambda route: (
+    "get" + re.sub(r"\W", "_", route.path_format)))
 Answer = Literal["needed", "optional", "not_needed"]
 Subtitles = Literal["separate", "forced", "burned_in", "missing"]
 
