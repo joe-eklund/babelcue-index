@@ -43,11 +43,7 @@ See [deploy/README.md](deploy/README.md).
 With `FIND_NUMBERS=true`, the website asks Wikidata for them in the background, 50 titles at a time.
 `python -m app.cli find-numbers` does it at once. Only a clear match is saved; the admin page lists the rest.
 
-## Posts and announcements
-
-`/whats-new` shows the Markdown files in `app/posts`. A file such as `2027-01-05-online.md` is a post of that day, and
-its first line is the title. Only the admin sees files that start with `draft-`. To publish one, put the date in place
-of `draft`. The link at the bottom of each page appears with the first post.
+## Announcements
 
 For something urgent, the admin page has an announcement that shows at the top of every page right away.
 

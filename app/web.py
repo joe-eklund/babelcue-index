@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import auth, banner, db, export, posts, view
+from app import auth, banner, db, export, view
 from app.config import get_settings
 from app.models import Title
 
@@ -34,7 +34,7 @@ def path_of(title: Title) -> str:
 
 templates.env.globals.update(
     path_of=path_of, clock=view.clock, listing=view.listing, DELIVERY=view.DELIVERY,
-    settings=get_settings, banner=banner.current, posted=lambda: bool(posts.published()))
+    settings=get_settings, banner=banner.current)
 
 
 def page(request: Request, name: str, status: int = 200, **values) -> Response:
@@ -122,18 +122,6 @@ def try_api(request: Request, s: Db):
 @router.get("/privacy")
 def privacy(request: Request, s: Db):
     return page(request, "privacy.html")
-
-
-@router.get("/whats-new")
-def whats_new(request: Request, s: Db):
-    return page(request, "whats-new.html",
-                posts=posts.every() if auth.signed_in(request, s) else posts.published())
-
-
-@router.get("/whats-new.xml")
-def feed(request: Request):
-    return templates.TemplateResponse(request, "whats-new.xml", {"posts": posts.published()},
-                                      media_type="application/atom+xml")
 
 
 @router.get("/robots.txt")

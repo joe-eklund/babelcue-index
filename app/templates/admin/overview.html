@@ -12,9 +12,9 @@
 <div class="actions">{% if waiting %}<a class="button" href="/admin/sheet">Look at the changes</a>{% endif %}<form method="post" action="/admin/import"><button{% if waiting %} class="plain"{% endif %}>{{ "Import the sheet" if first else "Check the sheet again" if waiting else "Check the sheet for changes" }}</button></form>
 <details><summary class="button plain">Remove the sheet’s data</summary><form method="post" action="/admin/remove-sheet"><p class="actions"><button>Yes, remove all of it, with my corrections</button></p></form></details></div></section>
 <section><h2>Announcement</h2>{% set b = banner() %}{% if b %}<p>At the top of every page now{{ ", until " ~ b.until.strftime("%B %-d, %Y at %H:%M") ~ " UTC" if b.until else ", until you take it down" }}:</p><p><b>{{ b.text }}</b></p><form class="actions" method="post" action="/admin/banner/remove"><button>Take it down</button></form>
-{% else %}<p>For something that everyone should know right away. It shows at the top of every page. For new features, write a <a href="/whats-new">post</a>.</p><br><form class="form" method="post" action="/admin/banner">
+{% else %}<p>For something that everyone should know right away. It shows at the top of every page.</p><br><form class="form" method="post" action="/admin/banner">
 <label class="full">Text <input name="text" required maxlength="300" placeholder="The website will be offline on Sunday morning."></label>
-<label>Link to more (optional) <input name="link" maxlength="300" placeholder="/whats-new"></label>
+<label>Link to more (optional) <input name="link" maxlength="300" placeholder="https://…"></label>
 <label>Stays for <select name="hours">{% for code, name in HOURS.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
 <div class="full"><button>Show it on every page</button></div></form>{% endif %}</section>
 <section><h2>Backups</h2><p>{{ "Last saved on " ~ backup.strftime("%B %-d, %Y at %H:%M") ~ " UTC." if backup else "None saved yet." }}{% if backup and late %} <b>That is too long ago: please check the server.</b>{% endif %}</p></section>
