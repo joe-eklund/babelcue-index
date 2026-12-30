@@ -61,6 +61,9 @@ def create_app() -> FastAPI:
             CSP.replace("img-src 'self'", "img-src 'self' data:") if path == "/api/try" else CSP)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=()"
+        response.headers["Cross-Origin-Resource-Policy"] = (
+            "cross-origin" if path.startswith("/api/") else "same-origin")
         if path.startswith("/api/"):  # other websites may use it too
             response.headers["Access-Control-Allow-Origin"] = "*"
             response.headers["Access-Control-Expose-Headers"] = "ETag, Retry-After"
