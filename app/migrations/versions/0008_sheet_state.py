@@ -1,4 +1,4 @@
-"""whether the community sheet can still be read"""
+"""whether the community sheet can still be read, and whether its data is shown"""
 
 from alembic import op
 
@@ -11,10 +11,11 @@ depends_on = None
 def upgrade() -> None:
     op.execute("""CREATE TABLE sheet_state (
         id integer PRIMARY KEY CONSTRAINT sheet_state_single CHECK (id = 1),
-        problem text NOT NULL,
-        lasting boolean NOT NULL,
-        at timestamptz NOT NULL DEFAULT now(),
-        retired boolean NOT NULL DEFAULT false)""")
+        problem text,
+        lasting boolean NOT NULL DEFAULT false,
+        at timestamptz,
+        retired boolean NOT NULL DEFAULT false,
+        hidden boolean NOT NULL DEFAULT false)""")
 
 
 def downgrade() -> None:

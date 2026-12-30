@@ -159,7 +159,7 @@ def overview(request: Request, s: Db):
         imported=s.scalar(select(AdminLog).where(or_(
             AdminLog.action.startswith(sheet.IMPORT), AdminLog.action.startswith(sheet.CHECK)))
                           .order_by(AdminLog.id.desc()).limit(1)),
-        first=sheet.is_first(s), trouble=sheet.state(s),
+        first=sheet.is_first(s), sheet=sheet.state(s),
         waiting=s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
@@ -207,6 +207,13 @@ def import_sheet(s: Db):
 @private.post("/retire-sheet")
 def retire_sheet(s: Db):
     sheet.retire(s)
+    s.commit()
+    return _back("/admin#sheet")
+
+
+@private.post("/hide-sheet")
+def hide_sheet(s: Db, hidden: Annotated[bool, Form()] = False):
+    sheet.hide(s, hidden)
     s.commit()
     return _back("/admin#sheet")
 

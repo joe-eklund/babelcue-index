@@ -38,6 +38,10 @@ It does not host or share subtitle files. It only has facts about movies and sho
 
 See [deploy/README.md](deploy/README.md).
 
+## Hide the community sheet
+
+The admin page can hide everything that came from the sheet, and show it again. Nothing is deleted.
+
 ## If the community sheet is gone
 
 The website works without it, because everything is in its own database and in the backups. If a check fails, the admin

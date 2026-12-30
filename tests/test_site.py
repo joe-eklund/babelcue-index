@@ -136,7 +136,7 @@ def test_admin_needs_a_session(client, data):
         reply = client.get(address)
         assert (reply.status_code, reply.headers.get("location")) == (303, "/admin/sign-in")
     before = data.scalar(select(func.count(Report.id)))
-    for address in ("/admin/import", "/admin/remove-sheet", "/admin/retire-sheet", "/admin/add", "/admin/title/1",
+    for address in ("/admin/import", "/admin/remove-sheet", "/admin/retire-sheet", "/admin/hide-sheet", "/admin/add", "/admin/title/1",
                     "/admin/title/1/report", "/admin/report/1/remove", "/admin/report/1", "/admin/report/1/undo",
                     "/admin/sheet", "/admin/sign-out"):
         assert client.post(address, data={"name": "x", "kind": "movie", "answer": "needed"}).status_code == 303

@@ -13,8 +13,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import openpyxl
-from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, event, func, select, update
+from sqlalchemy.orm import Session, with_loader_criteria
 
 from app import store
 from app.config import get_settings
@@ -290,30 +290,54 @@ def _expect_most(s: Session, result: Result) -> None:
             raise Trouble(f"{count:,} of the {known[name]:,} {name} are missing from the sheet.")
 
 
-def state(s: Session) -> SheetState | None:
-    return s.get(SheetState, 1)
-
-
-def is_gone(s: Session) -> bool:
-    return bool((now := state(s)) and now.retired)
+def state(s: Session) -> SheetState:
+    return s.get(SheetState, 1) or SheetState(id=1, lasting=False, retired=False, hidden=False)
 
 
 def failed(s: Session, trouble: Trouble) -> None:
-    old = state(s)
-    s.merge(SheetState(id=1, problem=str(trouble), lasting=trouble.lasting, at=datetime.now(UTC),
-                       retired=bool(old and old.retired)))
+    now = state(s)
+    now.problem, now.lasting, now.at = str(trouble), trouble.lasting, datetime.now(UTC)
+    s.add(now)
     store.log(s, f"The community sheet could not be used: {trouble}")
 
 
 def works(s: Session) -> None:
-    s.execute(delete(SheetState))
+    s.execute(update(SheetState).values(problem=None, retired=False))
 
 
 def retire(s: Session) -> None:
     """The website keeps what the sheet said, and no longer links to it."""
-    if (now := state(s)) and not now.retired:
+    now = state(s)
+    if now.problem and not now.retired:
         now.retired = True
         store.log(s, "Marked the community sheet as no longer online")
+
+
+def hide(s: Session, hidden: bool) -> None:
+    now = state(s)
+    if now.hidden != hidden:
+        now.hidden = hidden
+        s.add(now)
+        store.log(s, "Hid the sheet's data" if hidden else "Showed the sheet's data again")
+        store.changed(s)
+
+
+# Set in Session.info for everything visitors see (app/web.py). Then nothing that such a session reads
+# has reports from the sheet in it, whichever query asks: pages, counts, search, API and download.
+WITHOUT = "without the sheet"
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _leave_out(query) -> None:
+    if query.session.info.get(WITHOUT) and query.is_select and not query.is_column_load \
+            and not query.is_relationship_load:
+        query.statement = query.statement.options(
+            with_loader_criteria(Report, Report.source != "sheet", include_aliases=True))
+
+
+def shown(s: Session) -> bool:
+    """Whether anything that this session can read is from the sheet."""
+    return s.scalar(select(Report.id).where(Report.source == "sheet").limit(1)) is not None
 
 
 def remove(s: Session) -> int:
