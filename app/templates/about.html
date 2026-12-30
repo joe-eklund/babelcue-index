@@ -4,7 +4,7 @@
 {% block head %}<div class="wide head"><h1>About the data</h1></div>{% endblock %}
 {% block main %}
 <div class="wide section"><div class="prose">
-<p>Babelcue Index lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows, and whether you need forced subtitles to follow them.</p>
+<p>Babelcue Index says which movies and TV episodes need forced subtitles. {{ 'This is the community’s index. It' if settings().is_community else 'This one' }} lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows.</p>
 <h2>Where it comes from</h2>
 {% if from_sheet %}<p>Most entries come from the {% if sheet_gone %}Forced Subtitles sheet, which volunteers kept for years. Thank you! The sheet is no longer online, but what it said stays here. Only facts were taken from it:{% else %}<a href="{{ settings().sheet_link }}" rel="noopener">Forced Subtitles sheet</a>, which volunteers have kept for years. Thank you! Only facts are taken from it:{% endif %} titles, episodes, languages, times, and how each copy shows the subtitles. Every page says when something is from the sheet.</p>
 <p>This website is not run by the people behind the sheet. If you are one of them and have a question or a wish, please <a href="#contact">get in touch</a>.</p>
@@ -37,6 +37,10 @@
   ('burned_in', 'You always see them and have nothing to turn on. The label can still say “Needed”, because the movie needs them.'),
   ('missing', 'This copy does not have them.')) %}<li>{{ icon(code) }}<div><b>{{ DELIVERY[code] }}</b><p>{{ text }}</p></div></li>
 {% endfor %}</ul>
+<h2>With or without Babelcue</h2>
+<p><a href="https://babelcue.com/">Babelcue</a> is a separate app. It scans the files you have and recommends what to do about missing subtitles. Each works on its own, and they can work together.</p>
+<h2>Run your own index</h2>
+<p>{{ 'Anyone' if settings().is_community else 'This index is not the one at <a href="https://index.babelcue.com/">index.babelcue.com</a>, which the community shares. Anyone'|safe }} can run their own Babelcue Index and decide what is in it. The software is free and open source. <a href="https://docs.babelcue.com/run-your-own-index/">How to run your own</a></p>
 <h2>Use it in your own tools</h2>
 <p>All data can be downloaded as one file, and there is an API to look up single titles. It is free and needs no account. <a href="/api">How to use the API</a></p>
 <h2 id="use">Using this data</h2>
@@ -46,6 +50,6 @@
 <h2>Privacy</h2>
 <p>No accounts for visitors, no ads, no tracking and no cookies. <a href="/privacy">Read what is stored</a>.</p>
 <h2 id="contact">Contact</h2>
-<p>Is an entry wrong, or do you have a question? Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>, or open an issue <a href="https://github.com/joe-eklund/babelcue-index/issues">on GitHub</a>, where everyone can read it.</p>
+<p>Is an entry wrong, or do you have a question? Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>{% if settings().is_community %}, or open an issue <a href="https://github.com/joe-eklund/babelcue-index/issues">on GitHub</a>, where everyone can read it{% endif %}.</p>
 </div></div>
 {% endblock %}

@@ -4,13 +4,18 @@
 [![Known vulnerabilities in the image](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjoe-eklund%2Fbabelcue-index%2Fbadges%2Fvulnerabilities.json)](https://github.com/joe-eklund/babelcue-index/tree/badges)
 [![License](https://img.shields.io/github/license/joe-eklund/babelcue-index)](LICENSE)
 
-A website that says which movies and shows need forced subtitles. It works without
-[Babelcue](https://github.com/joe-eklund/babelcue), and Babelcue works without it.
+An index of the movies and TV episodes that need forced subtitles, as a website with an API.
+
+- **The community's index** will be at index.babelcue.com. It is not online yet.
+- **Your own:** anyone can run one and decide what is in it. See
+  [how to run your own](https://docs.babelcue.com/run-your-own-index/).
+
+[Babelcue](https://github.com/joe-eklund/babelcue) is a separate app that scans the files you have and
+recommends what to do about them. It works with or without an index.
 
 Questions? Write to contact@babelcue.com or open an issue.
 
-This is a first version: anyone can search and download everything, and only one admin can sign in.
-It is not online yet.
+This is a first version: anyone can search and download everything, and only the admin can sign in.
 
 ## Run it on your computer
 
@@ -36,7 +41,8 @@ It does not host or share subtitle files. It only has facts about movies and sho
 
 ## Put it on a server
 
-See [deploy/README.md](deploy/README.md).
+To run your own, follow [the docs](https://docs.babelcue.com/run-your-own-index/).
+[deploy/README.md](deploy/README.md) is how index.babelcue.com is set up, with nightly backups.
 
 ## Hide the community sheet
 

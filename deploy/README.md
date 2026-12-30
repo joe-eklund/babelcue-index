@@ -1,4 +1,6 @@
-# Putting the Index on its server
+# Putting index.babelcue.com on its server
+
+To run an index of your own, [the docs](https://docs.babelcue.com/run-your-own-index/) are the better start.
 
 One small server runs three containers: Caddy (HTTPS), the website, and PostgreSQL.
 
@@ -28,7 +30,7 @@ systemctl enable --now docker
 git clone https://github.com/joe-eklund/babelcue-index /opt/babelcue-index
 cd /opt/babelcue-index
 cp .env.example .env && chmod 600 .env
-nano .env                 # fill in everything
+nano .env                 # SITE_URL=https://index.babelcue.com, CONTACT_EMAIL=contact@babelcue.com, and the rest
 docker compose up -d
 docker compose exec app python -m app.cli import-sheet
 docker compose exec app python -m app.cli setup-link    # opens the admin area for you

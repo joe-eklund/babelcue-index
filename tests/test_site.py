@@ -145,6 +145,21 @@ def test_admin_needs_a_session(client, data):
     assert client.get("/admin").status_code == 303
 
 
+def test_the_communitys_index_and_your_own(client, monkeypatch):
+    """What is only true for index.babelcue.com is not said on others."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "contact_email", "me@example.com")
+    for site, is_community in (("https://index.babelcue.com", True), ("https://index.example.com", False)):
+        monkeypatch.setattr(get_settings(), "site_url", site)
+        about, privacy = client.get("/about").text, client.get("/privacy").text
+        assert ("This is the community’s index" in about) == is_community
+        assert ("babelcue-index/issues" in about) == is_community
+        assert ("DigitalOcean" in privacy) == ("Namecheap" in privacy) == is_community
+        assert "me@example.com" in about and "me@example.com" in privacy
+        assert "run-your-own-index" in about
+
+
 def test_other_websites_cannot_post(signed_in, data):
     for origin in ("https://evil.example", "null", ""):
         reply = signed_in.post("/admin/remove-sheet", headers={"origin": origin})
@@ -277,7 +292,7 @@ def test_overview_tells_about_backups(signed_in, data):
 def test_contact(client):
     assert "no subtitles to download" in client.get("/").text
     text = client.get("/about").text
-    assert 'href="mailto:contact@babelcue.com"' in text and "babelcue-index/issues" in text
+    assert 'href="mailto:contact@babelcue.com"' in text
 
 
 def test_privacy(client):
