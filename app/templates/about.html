@@ -6,7 +6,7 @@
 <div class="wide section"><div class="prose">
 <p>Babelcue Index lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows, and whether you need forced subtitles to follow them.</p>
 <h2>Where it comes from</h2>
-<p>Most entries come from the <a href="{{ settings().sheet_link }}" rel="noopener">Forced Subtitles sheet</a>, which volunteers have kept for years. Thank you! Only facts are taken from it: titles, episodes, languages, times, and how each copy shows the subtitles. Every page says when it uses the sheet.</p>
+<p>Most entries come from the {% if sheet_gone %}Forced Subtitles sheet, which volunteers kept for years. Thank you! The sheet is no longer online, but what it said stays here. Only facts were taken from it:{% else %}<a href="{{ settings().sheet_link }}" rel="noopener">Forced Subtitles sheet</a>, which volunteers have kept for years. Thank you! Only facts are taken from it:{% endif %} titles, episodes, languages, times, and how each copy shows the subtitles. Every page says when something is from the sheet.</p>
 <p>This website is not run by the people behind the sheet. If you are one of them and have a question or a wish, please <a href="#contact">get in touch</a>.</p>
 <p>The links to IMDb and TMDB come from <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a>. This website does not belong to any of them.</p>
 <h2>No subtitles here</h2>

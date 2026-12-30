@@ -68,4 +68,4 @@ def test_own_reports_are_news(signed_in, s):
     signed_in.post(f"/admin/title/{mine.id}/verify", data={"answer": "optional"})
     s.expire_all()
     assert [r.note for _, rows in view.news(s)[0] for r in rows] == ["Now verified", "Added"]
-    assert "Last time" in signed_in.get("/admin").text
+    assert "Last import" in signed_in.get("/admin").text

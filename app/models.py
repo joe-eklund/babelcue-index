@@ -160,6 +160,18 @@ class Change(Base):
     at: Mapped[datetime]
 
 
+class SheetState(Base):
+    """Only there while the sheet can't be read. The next check that works removes it."""
+
+    __tablename__ = "sheet_state"
+    __table_args__ = (CheckConstraint("id = 1", name="sheet_state_single"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    problem: Mapped[str]
+    lasting: Mapped[bool]  # not just an outage
+    at: Mapped[datetime] = mapped_column(server_default=func.now())
+    retired: Mapped[bool] = mapped_column(server_default="false")  # the admin says that it is gone for good
+
+
 class Banner(Base):
     """The announcement at the top of every page, if there is one (app/banner.py)."""
 

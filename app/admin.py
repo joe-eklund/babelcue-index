@@ -159,7 +159,7 @@ def overview(request: Request, s: Db):
         imported=s.scalar(select(AdminLog).where(or_(
             AdminLog.action.startswith(sheet.IMPORT), AdminLog.action.startswith(sheet.CHECK)))
                           .order_by(AdminLog.id.desc()).limit(1)),
-        first=sheet.is_first(s),
+        first=sheet.is_first(s), trouble=sheet.state(s),
         waiting=s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
@@ -188,19 +188,27 @@ def remove_banner(s: Db):
 @private.post("/import")
 def import_sheet(s: Db):
     try:
-        result = sheet.read(sheet.download(get_settings().sheet_link))
-    except Exception as exc:
-        raise HTTPException(502, f"The sheet could not be read: {exc}") from exc
-    if not result.entries:
-        raise HTTPException(502, "The sheet is empty, so nothing was changed.")
+        result = sheet.fetch(s)
+    except sheet.Trouble as trouble:
+        sheet.failed(s, trouble)
+        s.commit()
+        return _back("/admin#sheet")
+    sheet.works(s)
     if sheet.is_first(s):
         sheet.save(s, result)
         s.commit()
-        return _back("/admin")
+        return _back("/admin#sheet")
     count = sheet.check(s, result)
     store.log(s, f"{sheet.CHECK}: {count or 'no'} change{'' if count == 1 else 's'} to look at")
     s.commit()
     return _back("/admin/sheet")
+
+
+@private.post("/retire-sheet")
+def retire_sheet(s: Db):
+    sheet.retire(s)
+    s.commit()
+    return _back("/admin#sheet")
 
 
 @private.get("/sheet")
@@ -226,7 +234,7 @@ def decide_sheet(s: Db, ids: Annotated[list[int], Form()], what: Annotated[str, 
 def remove_sheet(s: Db):
     store.log(s, f"Removed all {sheet.remove(s)} reports from the community sheet")
     s.commit()
-    return _back("/admin")
+    return _back("/admin#sheet")
 
 
 def _year(value: str) -> int | None:

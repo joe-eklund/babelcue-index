@@ -18,13 +18,16 @@ def setup_link(_args) -> None:
 
 
 def import_sheet(args) -> None:
-    data = args.file.read_bytes() if args.file else sheet.download(get_settings().sheet_link)
-    result = sheet.read(data)
-    if not result.entries:
-        raise SystemExit("The sheet is empty, so nothing was changed.")
+    with db.session() as s:
+        try:
+            result = sheet.fetch(s, args.file.read_bytes() if args.file else None)
+        except sheet.Trouble as trouble:
+            raise SystemExit(f"{trouble} Nothing was changed.") from trouble
     for row, why in result.skipped if args.show_skipped else []:
         print(f"Left out: {row} ({why})")
     with db.session() as s:
+        if not args.file:
+            sheet.works(s)
         if not sheet.is_first(s):
             count = sheet.check(s, result)
             s.commit()

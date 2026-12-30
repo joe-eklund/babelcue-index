@@ -2,19 +2,23 @@
 then dropped. The first import takes over everything. After that, `check` only finds what has changed
 in the sheet, and the admin decides about each change (`use` or `ignore`)."""
 
+import http.client
 import io
 import json
 import re
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 import openpyxl
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import store
-from app.models import Alias, Copy, Report, SheetRow, Title, way
+from app.config import get_settings
+from app.models import Alias, Copy, Report, SheetRow, SheetState, Title, way
 from app.names import key, tidy
 
 LANGUAGES = """Afrikaans Albanian Arabic Aramaic Armenian Bengali Bosnian Bulgarian Burmese Cantonese
@@ -226,12 +230,90 @@ def read(data: bytes) -> Result:
     return out
 
 
+class Trouble(Exception):
+    """Why the sheet can't be used, in words for the admin. Nothing was changed."""
+
+    def __init__(self, problem: str, lasting: bool = True):
+        super().__init__(problem)
+        self.lasting = lasting
+
+
 def download(sheet_link: str) -> bytes:
-    with urllib.request.urlopen(f"{sheet_link}/export?format=xlsx", timeout=60) as reply:
-        data = reply.read(20_000_001)
+    try:
+        with urllib.request.urlopen(f"{sheet_link}/export?format=xlsx", timeout=30) as reply:
+            data = reply.read(20_000_001)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (404, 410):
+            raise Trouble("There is no sheet at its address anymore.") from exc
+        if exc.code in (401, 403):
+            raise Trouble("The sheet is not public anymore.") from exc
+        raise Trouble(f"Google answered with an error ({exc.code}).", lasting=False) from exc
+    except (OSError, http.client.HTTPException) as exc:
+        raise Trouble("Google could not be reached.", lasting=False) from exc
     if len(data) > 20_000_000:
-        raise ValueError("the sheet is larger than 20 MB")
+        raise Trouble("The sheet is larger than 20 MB.")
+    if not data.startswith(b"PK"):  # a page to sign in, for example
+        raise Trouble("Google sent a web page instead of the sheet. It may not be public anymore.")
     return data
+
+
+def fetch(s: Session, data: bytes | None = None) -> Result:
+    """Reads the sheet, or this copy of it. Raises Trouble if it is of no use."""
+    if data is None:
+        data = download(get_settings().sheet_link)
+    try:
+        result = read(data)
+    except Exception as exc:  # whatever openpyxl makes of it
+        raise Trouble("The sheet is not built as before, so it could not be read.") from exc
+    if not result.entries:
+        raise Trouble("The sheet is empty.")
+    _expect_most(s, result)
+    return result
+
+
+def _expect_most(s: Session, result: Result) -> None:
+    """A tab that was emptied is not a long list of titles to remove."""
+    def group(kind: str, said: dict) -> str:
+        if kind == "series":
+            return "shows"
+        needed = any(p["answer"] == "needed" for p in said["parts"])
+        return "movies with forced subtitles" if needed else "movies without forced subtitles"
+
+    names = {full[:2] for full in _packed(result)}
+    known, missing = Counter(), Counter()
+    for row in s.scalars(select(SheetRow).where(SheetRow.said.is_not(None))):
+        name = group(row.kind, row.said)
+        known[name] += 1
+        missing[name] += (row.kind, row.key) not in names
+    for name, count in missing.items():
+        if count > 20 and count > known[name] / 4:
+            raise Trouble(f"{count:,} of the {known[name]:,} {name} are missing from the sheet.")
+
+
+def state(s: Session) -> SheetState | None:
+    return s.get(SheetState, 1)
+
+
+def is_gone(s: Session) -> bool:
+    return bool((now := state(s)) and now.retired)
+
+
+def failed(s: Session, trouble: Trouble) -> None:
+    old = state(s)
+    s.merge(SheetState(id=1, problem=str(trouble), lasting=trouble.lasting, at=datetime.now(UTC),
+                       retired=bool(old and old.retired)))
+    store.log(s, f"The community sheet could not be used: {trouble}")
+
+
+def works(s: Session) -> None:
+    s.execute(delete(SheetState))
+
+
+def retire(s: Session) -> None:
+    """The website keeps what the sheet said, and no longer links to it."""
+    if (now := state(s)) and not now.retired:
+        now.retired = True
+        store.log(s, "Marked the community sheet as no longer online")
 
 
 def remove(s: Session) -> int:
