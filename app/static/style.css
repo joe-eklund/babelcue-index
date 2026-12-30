@@ -209,6 +209,16 @@ button.small, .button.small { min-height: 40px; padding: 4px 14px; font-size: 15
 .blocks { display: grid; gap: 52px; }
 .blocks h2 { margin-bottom: 16px; }
 .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 16px; }
+.counts { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0 0 24px; }
+.counts div { display: flex; flex-direction: column-reverse; }
+.counts dd { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.counts dt, .last { color: var(--quiet); }
+.notice { max-width: 720px; margin-bottom: 20px; padding: 14px 18px; border: 1px solid var(--line); border-left: 4px solid var(--rule); border-radius: 4px; }
+.notice p + p { margin-top: 4px; }
+.danger { margin-top: 20px; }
+.danger summary { width: fit-content; padding: 8px 0; color: var(--link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.danger h3 { margin-top: 18px; font-size: 18px; }
+.danger p { max-width: 720px; margin-top: 6px; }
 .problem { margin-top: 16px; font-weight: 600; color: var(--link); }
 
 footer { color: #fff; background: var(--footer); }

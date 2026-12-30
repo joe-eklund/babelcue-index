@@ -160,6 +160,19 @@ class Change(Base):
     at: Mapped[datetime]
 
 
+class SheetState(Base):
+    """One row, or none while all is well."""
+
+    __tablename__ = "sheet_state"
+    __table_args__ = (CheckConstraint("id = 1", name="sheet_state_single"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    problem: Mapped[str | None]  # why the last check failed. The next one that works clears it.
+    lasting: Mapped[bool] = mapped_column(default=False)  # not just an outage
+    at: Mapped[datetime | None]
+    retired: Mapped[bool] = mapped_column(default=False)  # the admin says that it is gone for good
+    hidden: Mapped[bool] = mapped_column(default=False)  # visitors don't see what came from the sheet
+
+
 class Banner(Base):
     """The announcement at the top of every page, if there is one (app/banner.py)."""
 

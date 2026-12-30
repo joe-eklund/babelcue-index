@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import auth, banner, db, export, view
+from app import auth, banner, db, export, sheet, view
 from app.config import get_settings
 from app.models import Title
 
@@ -19,9 +19,11 @@ router = APIRouter()
 templates = Jinja2Templates(Path(__file__).parent / "templates")
 
 
-def get_session():
+def get_session(request: Request):
     with db.session() as s:
         banner.refresh(s)
+        if not request.url.path.startswith("/admin") and sheet.state(s).hidden:
+            s.info[sheet.WITHOUT] = True
         yield s
 
 
@@ -100,13 +102,14 @@ def title(request: Request, s: Db, name: str):
         seasons=view.seasons_of(title), from_sheet=any(r.source == "sheet" for r in title.reports),
         corrected=any(r.corrected_from for r in title.reports),
         only_sheet=all(r.source == "sheet" for r in title.reports),
-        admin=auth.signed_in(request, s))
+        sheet_gone=sheet.state(s).retired, admin=auth.signed_in(request, s))
 
 
 @router.get("/about")
 def about(request: Request, s: Db):
     return page(request, "about.html", labels=view.examples(), totals=view.totals(s),
-                size=len(export.current(s).packed))
+                sheet_gone=sheet.state(s).retired,
+                from_sheet=sheet.shown(s), size=len(export.current(s).packed))
 
 
 @router.get("/api")

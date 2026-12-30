@@ -1,4 +1,4 @@
-"""An announcement at the top of every page, for what can't wait for a post."""
+"""An announcement at the top of every page, for something urgent."""
 
 import re
 import time

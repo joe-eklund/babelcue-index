@@ -63,6 +63,6 @@
 {% endfor %}
 {% endif %}
 {% if title.imdb or title.tmdb %}<p class="source elsewhere">{{ "This movie" if what == "movie" else "This show" }} on {{ parts.numbers(title.kind, title.imdb, title.tmdb) }}</p>{% endif %}
-{% if from_sheet %}<p class="source">From the <a href="{{ settings().sheet_link }}" rel="noopener">community sheet</a>{{ ", corrected here" if corrected }}. <a href="/about">Where the data comes from</a></p>{% endif %}
+{% if from_sheet %}<p class="source">From the {% if sheet_gone %}community sheet{% else %}<a href="{{ settings().sheet_link }}" rel="noopener">community sheet</a>{% endif %}{{ ", corrected here" if corrected }}.{{ " The sheet is no longer online." if sheet_gone }} <a href="/about">Where the data comes from</a></p>{% endif %}
 </div>
 {% endblock %}
