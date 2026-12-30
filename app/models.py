@@ -160,6 +160,18 @@ class Change(Base):
     at: Mapped[datetime]
 
 
+class Banner(Base):
+    """The announcement at the top of every page, if there is one (app/banner.py)."""
+
+    __tablename__ = "banner"
+    __table_args__ = (CheckConstraint("id = 1", name="banner_single"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str]
+    link: Mapped[str | None]
+    until: Mapped[datetime | None]
+    at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Passkey(Base):
     __tablename__ = "passkey"
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -14,6 +14,7 @@
 </head>
 <body>
 <a class="hide skip" href="#content">Skip to content</a>
+{% with b = banner() %}{% if b %}<aside class="banner" aria-label="Announcement"><p class="wide"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-5v12L3 14zM11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>{{ b.text }}{% if b.link %} <a href="{{ b.link }}">Read more</a>{% endif %}</span></p></aside>{% endif %}{% endwith %}
 <header class="top {% block top %}{% endblock %}">
 {% block scene %}{% endblock %}
 <nav class="wide" aria-label="Main">

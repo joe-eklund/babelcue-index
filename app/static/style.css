@@ -39,6 +39,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .skip:focus { position: absolute; z-index: 1; top: 8px; left: 8px; width: auto; height: auto; clip-path: none; padding: 10px 16px; background: var(--page); }
 
 /* Header */
+.banner { color: var(--solid-text); background: var(--solid); }
+.banner p { display: flex; align-items: flex-start; gap: 12px; padding-top: 12px; padding-bottom: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.banner .icon { flex: none; margin-top: 2px; }
+.banner a { color: inherit; white-space: nowrap; }
+.banner a:focus-visible { outline-color: currentColor; }
+
 .top { position: relative; background: var(--band); }
 .top nav { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-top: 20px; padding-bottom: 20px; }
 .top nav a { color: var(--text); font-weight: 500; text-decoration: none; line-height: 44px; }

@@ -43,6 +43,10 @@ See [deploy/README.md](deploy/README.md).
 With `FIND_NUMBERS=true`, the website asks Wikidata for them in the background, 50 titles at a time.
 `python -m app.cli find-numbers` does it at once. Only a clear match is saved; the admin page lists the rest.
 
+## Announcements
+
+For something urgent, the admin page has an announcement that shows at the top of every page right away.
+
 ## License
 
 The code is under the [AGPL-3.0](LICENSE). `app/static/swagger/` is

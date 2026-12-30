@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import auth, db, export, view
+from app import auth, banner, db, export, view
 from app.config import get_settings
 from app.models import Title
 
@@ -21,6 +21,7 @@ templates = Jinja2Templates(Path(__file__).parent / "templates")
 
 def get_session():
     with db.session() as s:
+        banner.refresh(s)
         yield s
 
 
@@ -33,7 +34,7 @@ def path_of(title: Title) -> str:
 
 templates.env.globals.update(
     path_of=path_of, clock=view.clock, listing=view.listing, DELIVERY=view.DELIVERY,
-    settings=get_settings)
+    settings=get_settings, banner=banner.current)
 
 
 def page(request: Request, name: str, status: int = 200, **values) -> Response:
@@ -114,12 +115,12 @@ def api_page(request: Request, s: Db):
 
 
 @router.get("/api/try")
-def try_api(request: Request):
+def try_api(request: Request, s: Db):
     return page(request, "api-try.html")
 
 
 @router.get("/privacy")
-def privacy(request: Request):
+def privacy(request: Request, s: Db):
     return page(request, "privacy.html")
 
 
