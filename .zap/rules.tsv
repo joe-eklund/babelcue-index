@@ -1,1 +1,10 @@
-# Findings that are not a problem here: number of the rule, IGNORE, and why. The columns are separated by tabs.
+# Findings that are not a problem here. The columns are separated by tabs.
+# IGNORE leaves out a rule. OUTOFSCOPE leaves out one address only.
+10098	IGNORE	(Other websites may read the API. It has no secrets and takes no sign-in)
+40040	IGNORE	(The same)
+100001	IGNORE	(Pages are not JSON, and should not be)
+# DOMPurify 3.4.17 in Swagger UI 5.36.0, the newest there is: GHSA-hrxw-jjj6-2g2j and GHSA-qm7q-q8h9-jg8q are about
+# a mode for template languages that Swagger UI does not use, and it only shows our own text.
+10003	OUTOFSCOPE	http://.*/static/swagger/swagger-ui-bundle.js
+# Large numbers in its code are not times.
+10096	OUTOFSCOPE	http://.*/static/swagger/swagger-ui-bundle.js
