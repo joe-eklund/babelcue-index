@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Babelcue Index{% endblock %}</title>
+<title>{% block title %}Babelcue Index{% endblock %}{% if details().name %} | {{ details().name }}{% endif %}</title>
 <meta name="description" content="{% block description %}Look up a movie or show to see whether it needs forced subtitles.{% endblock %}">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/static/favicon.ico" sizes="32x32">
@@ -18,7 +18,7 @@
 <header class="top {% block top %}{% endblock %}">
 {% block scene %}{% endblock %}
 <nav class="wide" aria-label="Main">
-<a class="logo" href="/"><svg aria-hidden="true" viewBox="0 0 96 96"><path class="handle" d="M71 71 L85 85"/><circle class="lens" cx="42" cy="42" r="39"/><g class="bars" transform="translate(19.6 18.6) scale(.8)"><rect x="20" y="0" width="16" height="8" rx="4"/><rect x="15" y="12" width="26" height="8" rx="4"/><rect class="amber" x="10" y="24" width="36" height="8" rx="4"/><rect x="5" y="36" width="46" height="8" rx="4"/><rect x="0" y="48" width="56" height="8" rx="4"/></g></svg><span>babelcue <span>index</span></span></a>
+<a class="logo" href="/"><svg aria-hidden="true" viewBox="0 0 96 96"><path class="handle" d="M71 71 L85 85"/><circle class="lens" cx="42" cy="42" r="39"/><g class="bars" transform="translate(19.6 18.6) scale(.8)"><rect x="20" y="0" width="16" height="8" rx="4"/><rect x="15" y="12" width="26" height="8" rx="4"/><rect class="amber" x="10" y="24" width="36" height="8" rx="4"/><rect x="5" y="36" width="46" height="8" rx="4"/><rect x="0" y="48" width="56" height="8" rx="4"/></g></svg><span>babelcue <span>index</span>{% if details().name %}<small>{{ details().name }}</small>{% endif %}</span></a>
 <a href="/search">Browse</a>
 <a href="/recent">Recent</a>
 <a href="/about">About</a>
@@ -32,7 +32,7 @@
 <footer>
 <div class="wide">
 <p>This site has no subtitles to download. It only says which movies and TV episodes need them. You can use it with or without <a href="https://babelcue.com/">Babelcue</a>, the app that checks your own files.</p>
-<nav aria-label="More"><a href="/about">About the data</a><a href="/privacy">Privacy</a><a href="/about#contact">Contact</a><a href="/api">API</a><a href="https://babelcue.com/">Babelcue</a></nav>
+<nav aria-label="More"><a href="/about">About the data</a><a href="/privacy">Privacy</a><a href="/about#contact">Contact</a><a href="/api">API</a><a href="{{ settings().source_link }}">Source code</a><a href="https://babelcue.com/">Babelcue</a></nav>
 </div>
 </footer>
 </body>

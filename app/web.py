@@ -1,6 +1,7 @@
 """The public pages and the download."""
 
 import re
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode
@@ -11,17 +12,19 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import auth, banner, db, export, sheet, view
+from app import auth, banner, db, details, export, sheet, view
 from app.config import get_settings
 from app.models import Title
 
 router = APIRouter()
+PRIVACY_CHANGED = date(2026, 12, 28)  # when the text of the Privacy page last changed
 templates = Jinja2Templates(Path(__file__).parent / "templates")
 
 
 def get_session(request: Request):
     with db.session() as s:
         banner.refresh(s)
+        details.refresh(s)
         if not request.url.path.startswith("/admin") and sheet.state(s).hidden:
             s.info[sheet.WITHOUT] = True
         request.state.admin = auth.signed_in(request, s)  # for the link at the top of every page
@@ -37,7 +40,8 @@ def path_of(title: Title) -> str:
 
 templates.env.globals.update(
     path_of=path_of, clock=view.clock, listing=view.listing, DELIVERY=view.DELIVERY,
-    settings=get_settings, banner=banner.current)
+    settings=get_settings, banner=banner.current, details=details.current,
+    paragraphs=details.paragraphs)
 
 
 def page(request: Request, name: str, status: int = 200, **values) -> Response:
@@ -125,7 +129,7 @@ def try_api(request: Request, s: Db):
 
 @router.get("/privacy")
 def privacy(request: Request, s: Db):
-    return page(request, "privacy.html")
+    return page(request, "privacy.html", CHANGED=PRIVACY_CHANGED)
 
 
 @router.get("/robots.txt")

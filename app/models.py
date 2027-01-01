@@ -173,6 +173,19 @@ class SheetState(Base):
     hidden: Mapped[bool] = mapped_column(default=False)  # visitors don't see what came from the sheet
 
 
+class Details(Base):
+    """What somebody who runs their own index says about it (app/details.py)."""
+
+    __tablename__ = "details"
+    __table_args__ = (CheckConstraint("id = 1", name="details_single"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    about: Mapped[str]
+    privacy: Mapped[str]
+    privacy_at: Mapped[datetime | None]  # when that text last changed
+    checked: Mapped[bool] = mapped_column(default=False)  # the admin says that the Privacy page is right
+
+
 class Banner(Base):
     """The announcement at the top of every page, if there is one (app/banner.py)."""
 

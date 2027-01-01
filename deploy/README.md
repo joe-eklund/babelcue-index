@@ -30,7 +30,7 @@ systemctl enable --now docker
 git clone https://github.com/joe-eklund/babelcue-index /opt/babelcue-index
 cd /opt/babelcue-index
 cp .env.example .env && chmod 600 .env
-nano .env                 # SITE_URL=https://index.babelcue.com, CONTACT_EMAIL=contact@babelcue.com, and the rest
+nano .env                 # SITE_URL=https://index.babelcue.com, CONTACT=contact@babelcue.com, SHOW_BACKUPS=true, and the rest
 docker compose up -d
 docker compose exec app python -m app.cli import-sheet
 docker compose exec app python -m app.cli setup-link    # opens the admin area for you

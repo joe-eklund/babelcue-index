@@ -149,7 +149,7 @@ def test_the_communitys_index_and_your_own(client, monkeypatch):
     """What is only true for index.babelcue.com is not said on others."""
     from app.config import get_settings
 
-    monkeypatch.setattr(get_settings(), "contact_email", "me@example.com")
+    monkeypatch.setattr(get_settings(), "contact", "me@example.com")
     for site, is_community in (("https://index.babelcue.com", True), ("https://index.example.com", False)):
         monkeypatch.setattr(get_settings(), "site_url", site)
         about, privacy = client.get("/about").text, client.get("/privacy").text
@@ -292,13 +292,13 @@ def test_overview_tells_about_backups(signed_in, data):
 def test_contact(client):
     assert "no subtitles to download" in client.get("/").text
     text = client.get("/about").text
-    assert 'href="mailto:contact@babelcue.com"' in text
+    assert 'href="mailto:contact@example.com"' in text
 
 
 def test_privacy(client):
     assert 'href="/privacy"' in client.get("/").text
     answer = client.get("/privacy")
-    assert "contact@babelcue.com" in answer.text and "set-cookie" not in answer.headers
+    assert "contact@example.com" in answer.text and "set-cookie" not in answer.headers
 
 
 def test_filter_links(client, data):
