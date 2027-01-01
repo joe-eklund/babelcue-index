@@ -218,6 +218,7 @@ button.small, .button.small { min-height: 40px; padding: 4px 14px; font-size: 15
 .danger { margin-top: 20px; }
 .danger summary { width: fit-content; padding: 8px 0; color: var(--link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .danger h3 { margin-top: 18px; font-size: 18px; }
+.danger .actions + h3 { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line); }
 .danger p { max-width: 720px; margin-top: 6px; }
 .problem { margin-top: 16px; font-weight: 600; color: var(--link); }
 

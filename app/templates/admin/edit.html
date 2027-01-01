@@ -1,6 +1,5 @@
 {% extends 'base.html' %}{% import 'parts.html' as parts with context %}
 {% block title %}{{ 'Edit ' ~ title.name if title else 'Add a title' }}{% endblock %}
-{% block nav %}<a href="/admin">Admin</a>{% endblock %}
 {% block head %}<div class="wide head"><h1>{{ title.name if title else 'Add a title' }}</h1>{% if title %}<p>{{ parts.label(verdict) }}{% if title.reports and not title.hidden %} <a href="{{ public }}">Show the page</a>{% endif %}</p>{% endif %}</div>{% endblock %}
 {% block main %}<div class="wide section blocks">
 {% if not title %}

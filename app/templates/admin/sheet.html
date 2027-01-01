@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 {% block title %}Changes in the sheet{% endblock %}
-{% block nav %}<a href="/admin">Admin</a>{% endblock %}
 {% block head %}<div class="wide head"><h1>Changes in the sheet</h1><p>{% if count %}{{ '{:,}'.format(count) }} {{ 'title differs' if count == 1 else 'titles differ' }} from what you last used or ignored. Nothing changes on the website until you decide.{% else %}Nothing is waiting for you.{% endif %}</p></div>{% endblock %}
 {% macro decide(ids, use, ignore, small=True) %}<form class="choice" method="post">{% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}<button class="{{ 'small' if small }}" name="what" value="use">{{ use }}</button><button class="plain{{ ' small' if small }}" name="what" value="ignore">{{ ignore }}</button></form>{% endmacro %}
 {% macro said(lines, empty) %}{% for l in lines %}<span>{{ l }}</span>{% else %}<span class="quiet">{{ empty }}</span>{% endfor %}{% endmacro %}

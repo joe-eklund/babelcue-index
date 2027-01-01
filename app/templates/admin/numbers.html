@@ -1,6 +1,5 @@
 {% extends 'base.html' %}{% import 'parts.html' as parts with context %}
 {% block title %}IMDb and TMDB numbers{% endblock %}
-{% block nav %}<a href="/admin">Admin</a>{% endblock %}
 {% block head %}<div class="wide head"><h1>IMDb and TMDB numbers</h1><p>{{ '{:,}'.format(count) }} {{ 'title needs' if count == 1 else 'titles need' }} your help. {{ '{:,}'.format(have) }} have their numbers{% if waiting %}, and {{ '{:,}'.format(waiting) }} have not been looked up yet{% endif %}.</p></div>{% endblock %}
 {% block main %}<div class="wide section">
 {% for t in titles %}<section class="numbers" id="t{{ t.id }}">

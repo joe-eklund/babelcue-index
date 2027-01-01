@@ -346,3 +346,13 @@ def test_verify_when_reports_disagree(signed_in, data):
     assert signed_in.post(to).status_code == 422
     assert signed_in.post(to, data={"answer": "needed"}).status_code == 303
     assert "We checked it: you need" in signed_in.get(path_of(dune)).text
+
+
+def test_the_admin_link_is_on_every_page_but_only_for_the_admin(client, data, s):
+    pages = ["/", "/search", "/recent", "/about", "/api", "/privacy"]
+    assert not any('href="/admin"' in client.get(p).text for p in pages)
+    client.cookies.set("session", auth.start_session(s))
+    s.commit()
+    assert all(client.get(p).text.count('<a href="/admin">Admin</a>') == 1 for p in [*pages, "/admin", "/admin/add"])
+    client.cookies.set("session", "not a session")
+    assert not any('href="/admin"' in client.get(p).text for p in pages)

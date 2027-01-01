@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 {% block title %}Correct {{ title.name }}{% endblock %}
-{% block nav %}<a href="/admin">Admin</a>{% endblock %}
 {% block head %}<div class="wide head"><h1>Correct {{ title.name }}</h1><p>{% if report.source == 'sheet' %}The sheet stays named as the source, and the page says that it was corrected.{% else %}This is your own report.{% endif %} <a href="/admin/title/{{ title.id }}">Back</a></p></div>{% endblock %}
 {% block main %}<div class="wide section"><form class="blocks" method="post">
 <div class="form"><label>Forced subtitles are <select name="answer">{% for code, name in ANSWERS.items() %}<option value="{{ code }}"{% if code == report.answer %} selected{% endif %}>{{ name|lower }}</option>{% endfor %}</select></label>
