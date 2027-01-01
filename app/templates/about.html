@@ -1,11 +1,13 @@
 {% extends 'base.html' %}{% import 'parts.html' as parts with context %}
-{% from 'icons.html' import icon %}
+{% from 'icons.html' import icon %}{% from 'contact.html' import write with context %}
 {% block title %}About Babelcue Index{% endblock %}
 {% block head %}<div class="wide head"><h1>About the data</h1></div>{% endblock %}
 {% block main %}
 <div class="wide section"><div class="prose">
-<p>Babelcue Index says which movies and TV episodes need forced subtitles. {{ 'This is the community’s index. It' if settings().is_community else 'This one' }} lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows.</p>
-<h2>Where it comes from</h2>
+<p>Babelcue Index says which movies and TV episodes need forced subtitles. {{ 'This is the community’s index. It' if settings().is_community else details().name or 'This one' }} lists {{ '{:,}'.format(totals.movies) }} movies and {{ '{:,}'.format(totals.shows) }} shows.</p>
+{% if details().about %}<h2>Who runs this index</h2>
+{% for p in paragraphs(details().about) %}<p>{{ p|urlize(rel='noopener') }}</p>{% endfor %}
+{% endif %}<h2>Where it comes from</h2>
 {% if from_sheet %}<p>Most entries come from the {% if sheet_gone %}Forced Subtitles sheet, which volunteers kept for years. Thank you! The sheet is no longer online, but what it said stays here. Only facts were taken from it:{% else %}<a href="{{ settings().sheet_link }}" rel="noopener">Forced Subtitles sheet</a>, which volunteers have kept for years. Thank you! Only facts are taken from it:{% endif %} titles, episodes, languages, times, and how each copy shows the subtitles. Every page says when something is from the sheet.</p>
 <p>This website is not run by the people behind the sheet. If you are one of them and have a question or a wish, please <a href="#contact">get in touch</a>.</p>
 {% else %}<p>Babelcue Index admins add the entries.</p>
@@ -50,6 +52,6 @@
 <h2>Privacy</h2>
 <p>No accounts for visitors, no ads, no tracking and no cookies. <a href="/privacy">Read what is stored</a>.</p>
 <h2 id="contact">Contact</h2>
-<p>Is an entry wrong, or do you have a question? Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>{% if settings().is_community %}, or open an issue <a href="https://github.com/joe-eklund/babelcue-index/issues">on GitHub</a>, where everyone can read it{% endif %}.</p>
+<p>Is an entry wrong, or do you have a question? {{ write() }}{% if settings().is_community %}, or open an issue <a href="https://github.com/joe-eklund/babelcue-index/issues">on GitHub</a>, where everyone can read it{% endif %}.</p>
 </div></div>
 {% endblock %}

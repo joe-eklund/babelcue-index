@@ -73,11 +73,13 @@ def database():
 @pytest.fixture
 def s(database):
     with db.session() as session:
-        session.execute(text("TRUNCATE title, alias, report, copy, change, passkey, token, admin_log, banner, sheet_state "
+        session.execute(text("TRUNCATE title, alias, report, copy, change, passkey, token, admin_log, banner, details, "
+                             "sheet_state "
                              "RESTART IDENTITY CASCADE"))
         session.commit()
-        from app import banner, export, view
+        from app import banner, details, export, view
         banner.forget()
+        details.forget()
         export._file = view._facts = None
         yield session
 

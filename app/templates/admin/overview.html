@@ -19,13 +19,23 @@
 {% if sources.get('sheet') %}<details class="danger"><summary>{{ "Remove" if sheet.hidden else "Hide or remove" }} the sheet’s data</summary>
 {% if not sheet.hidden %}<h3>Hide it</h3><p>Visitors, the API and the download then only have what you reported or verified. Nothing is deleted, and you can show it again at any time.</p><form class="actions" method="post" action="/admin/hide-sheet"><button class="plain" name="hidden" value="true">Hide it</button></form><h3>Remove it</h3>{% endif %}
 <p>This deletes all {{ '{:,}'.format(sources.sheet) }} reports from the sheet, with your corrections. Your own reports and what you verified stay.{% if trouble %} <b>The sheet can’t be read now, so you could not import it again.</b>{% endif %}</p><form class="actions" method="post" action="/admin/remove-sheet"><button>Yes, remove all of it</button></form></details>{% endif %}</section>
+{% if not settings().is_community %}{% set d = details() %}<section id="details"><h2>About this index</h2>
+{% if not d.checked %}<div class="notice"><p><b>Please check the Privacy page.</b></p><p><a href="/privacy">It</a> says what the software stores. Your server may store more, for example if your proxy keeps a log of visits.</p></div>{% endif %}
+<p>All of this is optional, and everyone can read it. Leave an empty line to begin a new paragraph.</p><br><form class="form" method="post" action="/admin/details">
+<label class="full">Name <small>Shown below the logo and in the browser tab</small><input name="name" maxlength="{{ LONGEST.name }}" value="{{ d.name }}"></label>
+<label class="full">Who runs it, and what is in it <small>Shown on the About page</small><textarea name="about" rows="4" maxlength="{{ LONGEST.about }}">
+{{ d.about }}</textarea></label>
+<label class="full">Addition to the Privacy page <small>Such as where the server is, what it logs, and who is responsible</small><textarea name="privacy" rows="4" maxlength="{{ LONGEST.privacy }}">
+{{ d.privacy }}</textarea></label>
+<label class="check full"><input type="checkbox" name="checked" value="true"{% if d.checked %} checked{% endif %}> The Privacy page is right for my server</label>
+<div class="full"><button>Save</button></div></form></section>{% endif %}
 <section><h2>Announcement</h2>{% set b = banner() %}{% if b %}<p>At the top of every page now{{ ", until " ~ b.until.strftime("%B %-d, %Y at %H:%M") ~ " UTC" if b.until else ", until you take it down" }}:</p><p><b>{{ b.text }}</b></p><form class="actions" method="post" action="/admin/banner/remove"><button>Take it down</button></form>
 {% else %}<p>For something that everyone should know right away. It shows at the top of every page.</p><br><form class="form" method="post" action="/admin/banner">
 <label class="full">Text <input name="text" required maxlength="300" placeholder="The website will be offline on Sunday morning."></label>
 <label>Link to more (optional) <input name="link" maxlength="300" placeholder="https://…"></label>
 <label>Stays for <select name="hours">{% for code, name in HOURS.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
 <div class="full"><button>Show it on every page</button></div></form>{% endif %}</section>
-<section><h2>Backups</h2><p>{{ "Last saved on " ~ backup.strftime("%B %-d, %Y at %H:%M") ~ " UTC." if backup else "None saved yet." }}{% if backup and late %} <b>That is too long ago: please check the server.</b>{% endif %}</p></section>
+{% if settings().show_backups %}<section><h2>Backups</h2><p>{{ "Last saved on " ~ backup.strftime("%B %-d, %Y at %H:%M") ~ " UTC." if backup else "None saved yet." }}{% if backup and late %} <b>That is too long ago: please check the server.</b>{% endif %}</p></section>{% endif %}
 <section><h2>Passkeys</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Added</th><th scope="col">Last used</th></tr></thead><tbody>
 {% for p in passkeys %}<tr><td><b>{{ p.name }}</b></td><td>{{ p.created_at.strftime('%Y-%m-%d') }}</td><td>{{ p.used_at.strftime('%Y-%m-%d %H:%M') ~ ' UTC' if p.used_at else 'Not yet' }}</td></tr>{% endfor %}</tbody></table></div>
 <p class="source">To add another, run <code>python -m app.cli setup-link</code> on the server.</p>

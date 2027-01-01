@@ -1,10 +1,10 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% from 'contact.html' import write with context %}
 {% block title %}Privacy: Babelcue Index{% endblock %}
 {% block description %}What Babelcue Index stores about its visitors.{% endblock %}
-{% block head %}<div class="wide head"><h1>Privacy</h1><p>Last changed on December 28, 2026</p></div>{% endblock %}
+{% block head %}<div class="wide head"><h1>Privacy</h1><p>Last changed on {{ (details().privacy_at or CHANGED).strftime("%B %-d, %Y") }}</p></div>{% endblock %}
 {% block main %}
 <div class="wide section"><div class="prose">
-<p>You can use Babelcue Index without an account. There are no ads and no tracking, and visits are not logged. The pages load nothing from other companies.</p>
+<p>You can use Babelcue Index without an account. There are no ads and no tracking, and {{ "visits are not logged" if settings().is_community else "the software keeps no log of visits" }}. The pages load nothing from other companies.</p>
 <h2>Your IP address</h2>
 <p>Your browser sends your IP address with every request, as it does to any website. The site keeps it in memory for up to about an hour, only to limit how many requests one visitor can make. This keeps the site working for everyone. It is not saved to disk or used for anything else.</p>
 <h2>What you search for</h2>
@@ -12,13 +12,15 @@
 <h2>Cookies</h2>
 <p>There are none for visitors. If you switch between light and dark mode, your browser remembers that, and it is not sent to the site. Only the administrator gets a cookie, to stay signed in.</p>
 <h2>If you write to us</h2>
-<p>Your email address and message are used to answer you, and deleted when they are no longer needed.{% if settings().is_community %} The email is forwarded by Namecheap to the operator’s mailbox at an email provider. Issues on GitHub are public, and GitHub’s own privacy policy applies there.{% endif %}</p>
+<p>{{ "What you send is" if settings().contact_is_link else "Your email address and message are" }} used to answer you, and deleted when no longer needed.{% if settings().is_community %} The email is forwarded by Namecheap to the operator’s mailbox at an email provider. Issues on GitHub are public, and GitHub’s own privacy policy applies there.{% endif %}</p>
 <h2>Hosting</h2>
 <p>{% if settings().is_community %}The site runs on a server rented from DigitalOcean, a company in the United States.{% else %}The operator chose the server that this site runs on, and can tell you about it.{% endif %} Everything you send to the site or receive from it passes through that server. Data is not sold or given to anyone else, unless the law requires it.</p>
-<h2>Your rights</h2>
+{% if details().privacy %}<h2>From whoever runs this index</h2>
+{% for p in paragraphs(details().privacy) %}<p>{{ p|urlize(rel='noopener') }}</p>{% endfor %}
+{% endif %}<h2>Your rights</h2>
 <p>You can ask what is stored about you, and ask for it to be corrected or deleted. Depending on where you live, you may have more rights, such as objecting to how your data is used or complaining to a data protection authority. Where the law asks for a reason to use your data, it is the interest in keeping the site working and in answering messages.</p>
 <h2>Who is responsible</h2>
-<p>The operator of {{ "Babelcue Index" if settings().is_community else "this Babelcue Index, at " ~ settings().host }}. Write to <a href="mailto:{{ settings().contact_email }}">{{ settings().contact_email }}</a>.</p>
+<p>The operator of {{ "Babelcue Index" if settings().is_community else "this Babelcue Index, at " ~ settings().host }}. {{ write() }}.</p>
 <p>If this page changes, so does the date at the top.</p>
 </div></div>
 {% endblock %}

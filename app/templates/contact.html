@@ -1,0 +1,1 @@
+{% macro write() %}{% set to = settings().contact %}{% if settings().contact_is_link %}Use <a href="{{ to }}" rel="noopener">this contact page</a>{% else %}Write to <a href="mailto:{{ to }}">{{ to }}</a>{% endif %}{% endmacro %}

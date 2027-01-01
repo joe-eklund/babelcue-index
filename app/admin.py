@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
-from app import auth, banner, numbers, sheet, store, view
+from app import auth, banner, details, numbers, sheet, store, view
 from app.config import get_settings
 from app.models import AdminLog, Change, Copy, News, Passkey, Report, SheetRow, Title
 from app.verdict import ANSWERS
@@ -151,7 +151,7 @@ def overview(request: Request, s: Db):
     backup = s.scalar(select(func.max(AdminLog.at)).where(AdminLog.action == store.BACKUP))
     late = backup is None or datetime.now(UTC) - backup > timedelta(hours=36)
     return page(
-        request, "admin/overview.html", HOURS=banner.HOURS, backup=backup, late=late,
+        request, "admin/overview.html", HOURS=banner.HOURS, LONGEST=details.LONGEST, backup=backup, late=late,
         totals=view.totals(s), sources=sources, change=s.get(Change, 1),
         passkeys=s.scalars(select(Passkey).order_by(Passkey.id)).all(),
         log=s.scalars(select(AdminLog).where(AdminLog.action != store.BACKUP)
@@ -163,6 +163,20 @@ def overview(request: Request, s: Db):
         waiting=s.scalar(select(func.count()).select_from(SheetRow).where(sheet.PENDING)),
         unclear=s.scalar(select(func.count()).select_from(Title).where(*UNCLEAR)),
         hidden=s.scalars(select(Title).where(Title.hidden).order_by(Title.key)).all())
+
+
+@private.post("/details")
+def set_details(s: Db, name: Annotated[str, Form()] = "", about: Annotated[str, Form()] = "",
+                privacy: Annotated[str, Form()] = "", checked: Annotated[bool, Form()] = False):
+    if get_settings().is_community:
+        raise HTTPException(404)
+    try:
+        details.put(s, name, about, privacy, checked)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    s.commit()
+    details.forget()
+    return _back("/admin#details")
 
 
 @private.post("/banner")

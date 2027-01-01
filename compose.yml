@@ -27,10 +27,13 @@ services:
     environment:
       DATABASE_URL: postgresql://index:${POSTGRES_PASSWORD:?set it in .env}@db:5432/index
       SITE_URL: ${SITE_URL:?set it in .env}
-      CONTACT_EMAIL: ${CONTACT_EMAIL:?set it in .env}
+      CONTACT: ${CONTACT:?set it in .env}
+      SOURCE_LINK: ${SOURCE_LINK:-https://github.com/joe-eklund/babelcue-index}
+      SHEET_ID: ${SHEET_ID:-1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk}
+      SHOW_BACKUPS: ${SHOW_BACKUPS:-true}
       ALLOW_SEARCH_ENGINES: ${ALLOW_SEARCH_ENGINES:-false}
       FIND_NUMBERS: ${FIND_NUMBERS:-true}
-      WIKIDATA_USER_AGENT: BabelcueIndex/1.0 (${CONTACT_EMAIL:?set it in .env})
+      WIKIDATA_USER_AGENT: BabelcueIndex/1.0 (${CONTACT:?set it in .env})
       # Only Caddy can reach this container, so its word on visitors' addresses is good.
       FORWARDED_ALLOW_IPS: "*"
     healthcheck:

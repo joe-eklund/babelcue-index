@@ -31,7 +31,7 @@ h1, h2, h3 { text-wrap: balance; }
 h1 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.05; letter-spacing: -.03em; font-weight: 800; overflow-wrap: break-word; }
 h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.02em; }
 a { color: var(--link); }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .dark a:focus-visible, footer a:focus-visible { outline-color: currentColor; }
 .wide { max-width: 1200px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 .quiet { color: var(--quiet); }
@@ -55,6 +55,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .top nav a.logo { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 800 27px/44px Nunito, Arial, sans-serif; letter-spacing: -.02em; color: var(--word); white-space: nowrap; text-decoration: none; }
 .logo svg { width: 44px; height: 44px; }
 .logo span span { color: var(--word-index); }
+.logo:has(small) > span { line-height: 1.1; min-width: 0; }
+.logo small { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; font: 600 14px/20px Archivo, Arial, sans-serif; letter-spacing: 0; color: var(--text); }
 .logo .lens { fill: var(--lens); } .logo .bars { fill: var(--bars); } .logo .amber { fill: var(--amber); }
 .logo .handle { fill: none; stroke: var(--handle); stroke-width: 14; stroke-linecap: round; }
 .head { padding-top: 20px; padding-bottom: 40px; }
@@ -195,6 +197,7 @@ legend { padding: 0 8px; font-weight: 700; }
 .day:first-child { margin-top: 0; }
 
 /* Forms */
+textarea { width: 100%; padding: 10px 12px; font: inherit; font-weight: 400; color: var(--text); background: var(--field); border: 2px solid var(--rule); border-radius: 4px; resize: vertical; }
 input, select { min-height: 48px; padding: 0 12px; font: inherit; color: var(--text); background: var(--field); border: 2px solid var(--rule); border-radius: 4px; max-width: 100%; }
 ::placeholder { color: var(--quiet); opacity: 1; }
 input[type=checkbox] { min-height: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--action); }

@@ -13,7 +13,12 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://index:index@localhost:5432/index"
     # The address people use. Passkeys only work for exactly this one.
     site_url: str = "http://localhost:8090"
-    contact_email: str = "contact@babelcue.com"
+    # How visitors reach whoever runs the site: an email address, or a link to a page.
+    contact: str = Field("contact@example.com", pattern=r"^([^\s@:/]+@[^\s@:/]+|https://[^\s/]+(/\S*)?)$")
+    # The code that this site runs. Whoever changes it links to their own version.
+    source_link: str = Field("https://github.com/joe-eklund/babelcue-index", pattern=r"^https://[^\s/]+(/\S*)?$")
+    # Whether the admin page shows when deploy/backup.sh last worked.
+    show_backups: bool = True
     # Off unless the server turns it on, so that copies for testing are not found.
     allow_search_engines: bool = False
     sheet_id: str = "1nAMVVnmk3vSaUiuFXcN7D0R69FHIP4tfIkTdThTkXEk"
@@ -54,6 +59,10 @@ class Settings(BaseSettings):
     def is_community(self) -> bool:
         """The one for everybody, and not one that somebody runs for themselves."""
         return self.host == "index.babelcue.com"
+
+    @property
+    def contact_is_link(self) -> bool:
+        return self.contact.startswith("https://")
 
     @property
     def secure(self) -> bool:
