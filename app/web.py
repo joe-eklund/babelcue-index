@@ -24,6 +24,7 @@ def get_session(request: Request):
         banner.refresh(s)
         if not request.url.path.startswith("/admin") and sheet.state(s).hidden:
             s.info[sheet.WITHOUT] = True
+        request.state.admin = auth.signed_in(request, s)  # for the link at the top of every page
         yield s
 
 
@@ -102,7 +103,7 @@ def title(request: Request, s: Db, name: str):
         seasons=view.seasons_of(title), from_sheet=any(r.source == "sheet" for r in title.reports),
         corrected=any(r.corrected_from for r in title.reports),
         only_sheet=all(r.source == "sheet" for r in title.reports),
-        sheet_gone=sheet.state(s).retired, admin=auth.signed_in(request, s))
+        sheet_gone=sheet.state(s).retired)
 
 
 @router.get("/about")

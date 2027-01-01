@@ -2,7 +2,6 @@
 {% set what = 'show' if title.kind == 'series' else 'movie' %}
 {% block title %}{{ title.name }}{{ ' (%d)' % title.year if title.year }}: forced subtitles on Babelcue Index{% endblock %}
 {% block description %}Does {{ title.name }} need forced subtitles? {{ verdict.label }}.{% endblock %}
-{% block nav %}{% if admin %}<a href="/admin">Admin</a>{% endif %}{% endblock %}
 {% block head %}
 <div class="wide head split">
 <div>
@@ -24,7 +23,7 @@
 {% endblock %}
 {% macro verify(done, season=None, episode=None, all=False, text='Verify') %}<form method="post" action="/admin/title/{{ title.id }}/verify">{% if season is not none %}<input type="hidden" name="season" value="{{ season }}">{% endif %}{% if episode is not none %}<input type="hidden" name="episode" value="{{ episode }}">{% endif %}{% if all %}<input type="hidden" name="all_of_it" value="true">{% endif %}{% if done %}<input type="hidden" name="undo" value="true">{% endif %}<button class="plain small">{{ 'Undo' if done else text }}</button></form>{% endmacro %}
 {% block main %}
-{% if admin %}<section class="tools" aria-label="Admin"><div class="wide"><b>Only you see this</b>
+{% if request.state.admin %}<section class="tools" aria-label="Admin"><div class="wide"><b>Only you see this</b>
 {% if what == 'show' %}{{ verify(verdict.verified, all=True, text='Verify all listed episodes') }}
 {% elif verdict.verified %}<span>You verified this movie.</span>{{ verify(True) }}
 {% elif verdict.leaning %}{{ verify(False, text='Verify: ' ~ {'needed': 'needed', 'optional': 'optional', 'not_needed': 'not needed'}[verdict.leaning]) }}
@@ -48,15 +47,15 @@
 {% else %}
 {% for season in seasons %}
 <section class="season">
-<h2>Season {{ season.number }} <span>{{ season.summary }}</span></h2>{% if admin and season.episodes|length > 1 and not season.episodes|map(attribute=1)|map(attribute='verified')|min %}{{ verify(False, season.number, all=True, text='Verify all of season ' ~ season.number) }}{% elif admin and not season.episodes %}{{ verify(season.whole.verified, season.number, text='Verify season ' ~ season.number) }}{% endif %}
+<h2>Season {{ season.number }} <span>{{ season.summary }}</span></h2>{% if request.state.admin and season.episodes|length > 1 and not season.episodes|map(attribute=1)|map(attribute='verified')|min %}{{ verify(False, season.number, all=True, text='Verify all of season ' ~ season.number) }}{% elif request.state.admin and not season.episodes %}{{ verify(season.whole.verified, season.number, text='Verify season ' ~ season.number) }}{% endif %}
 {% if season.whole.reports or season.whole.verified %}<p>{{ parts.label(season.whole) }} for the season as a whole. Which episodes is not known{{ ', apart from these' if season.episodes }}.</p><br>
 {% set about = season.reports|selectattr('episode', 'none')|map(attribute='copies')|sum(start=[]) %}{% if about %}{{ parts.copies(about) }}{% endif %}{% endif %}
 {% if season.episodes %}<div class="scroll"><table>
-<thead><tr><th scope="col">Episode</th><th scope="col">Verdict</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th>{% if admin %}<th scope="col"><span class="hide">Verify</span></th>{% endif %}</tr></thead><tbody>
+<thead><tr><th scope="col">Episode</th><th scope="col">Verdict</th><th scope="col">Forced subtitles</th><th scope="col">Starts at</th>{% if request.state.admin %}<th scope="col"><span class="hide">Verify</span></th>{% endif %}</tr></thead><tbody>
 {% for number, verdict, reports in season.episodes %}{% set about = reports|map(attribute='copies')|sum(start=[]) %}
 <tr><td><b>{{ number }}</b></td><td>{{ parts.label(verdict) }}</td>
 <td>{% for c in about %}{% if c.way %}{{ parts.delivery(c.way) }}{% else %}Not known{% endif %}<small>{{ (c.media + c.regions)|join(', ') }}{{ '. ' ~ listing(c.languages) if c.languages }}</small>{% endfor %}</td>
-<td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td>{% if admin %}<td>{{ verify(verdict.verified, season.number, number) }}</td>{% endif %}</tr>
+<td>{% for t in about|map(attribute='starts')|sum(start=[])|unique|sort %}{{ clock(t) }}{{ ', ' if not loop.last }}{% else %}<span class="quiet">Not marked yet</span>{% endfor %}</td>{% if request.state.admin %}<td>{{ verify(verdict.verified, season.number, number) }}</td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
 <p class="source">Episodes that are not listed have not been checked, or nobody noticed anything. <a href="/about#subtitles">What the kinds of subtitles mean</a></p>{% endif %}
 </section>

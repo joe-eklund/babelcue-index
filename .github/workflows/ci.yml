@@ -67,7 +67,9 @@ jobs:
       - if: steps.login.outputs.ok
         uses: actions/checkout@v7
       - if: steps.login.outputs.ok
-        run: docker buildx create --use
+        run: |
+          docker run --privileged --rm docker.io/tonistiigi/binfmt --install arm64
+          docker buildx create --use
       - if: steps.login.outputs.ok
         name: Build it and start it
         run: |
@@ -80,11 +82,17 @@ jobs:
           done
           docker logs app
           exit 1
+      - if: steps.login.outputs.ok
+        name: Build it for arm64 and start that too
+        run: |
+          docker rm -f app
+          docker buildx build . --platform linux/arm64 --load -t babelcue-index:arm64
+          docker run --rm --platform linux/arm64 babelcue-index:arm64 python -c "import platform, app.main; print(platform.machine())"
       - if: steps.login.outputs.ok && github.ref == 'refs/heads/main'
         id: upload
         name: Upload it
         run: |
-          docker buildx build . --push -t "$IMAGE:latest" \
+          docker buildx build . --push --platform linux/amd64,linux/arm64 -t "$IMAGE:latest" \
             --label org.opencontainers.image.title="Babelcue Index" \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \

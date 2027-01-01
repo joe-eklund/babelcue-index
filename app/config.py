@@ -51,6 +51,11 @@ class Settings(BaseSettings):
         return self.origin.split("://", 1)[1].split(":")[0]
 
     @property
+    def is_community(self) -> bool:
+        """The one for everybody, and not one that somebody runs for themselves."""
+        return self.host == "index.babelcue.com"
+
+    @property
     def secure(self) -> bool:
         return self.origin.startswith("https://")
 

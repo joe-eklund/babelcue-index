@@ -22,7 +22,8 @@
 <a href="/search">Browse</a>
 <a href="/recent">Recent</a>
 <a href="/about">About</a>
-{% block nav %}{% endblock %}
+{% if request.state.admin %}<a href="/admin">Admin</a>
+{% endif %}{% block nav %}{% endblock %}
 <button type="button" id="theme" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></button>
 </nav>
 {% block head %}{% endblock %}
@@ -30,7 +31,7 @@
 <main id="content">{% block main %}{% endblock %}</main>
 <footer>
 <div class="wide">
-<p>This site has no subtitles to download. It only says which movies and shows need them. You don’t need <a href="https://babelcue.com/">Babelcue</a> to use this site.</p>
+<p>This site has no subtitles to download. It only says which movies and TV episodes need them. You can use it with or without <a href="https://babelcue.com/">Babelcue</a>, the app that checks your own files.</p>
 <nav aria-label="More"><a href="/about">About the data</a><a href="/privacy">Privacy</a><a href="/about#contact">Contact</a><a href="/api">API</a><a href="https://babelcue.com/">Babelcue</a></nav>
 </div>
 </footer>
